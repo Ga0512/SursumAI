@@ -149,6 +149,9 @@ from that point the key is the only thing in front of your GPU. Set
 `SURSUMAI_RATE_LIMIT` to another number, or `0` if something in front of
 SursumAI already does this. On loopback there is no limit.
 
+A request body over 32 MB is refused on both the dashboard and the API port,
+before it is read. `SURSUMAI_MAX_BODY_MB` changes that number.
+
 For a browser app of your own calling the API, name its origin:
 `SURSUMAI_CORS_ORIGINS=https://app.example.com`.
 
@@ -181,6 +184,16 @@ A Pro subscription is not cancelled by it.
 - **Ports and internal keys** — allocated and hidden automatically.
 - **Vision** — if the model accepts images (Qwen-VL, Bonsai, …), the **Test**
   tab grows an **Image** button so you can send a photo with your text.
+- **Image sizes** — images are sized the way OpenAI sizes them before they
+  reach the model, so a phone photo does not become thousands of vision
+  tokens in the same memory the model lives in. `detail` on an `image_url`
+  works as in OpenAI's API: `low` fits 512×512, `high` keeps the long side at
+  2048 px and the image within 2,500 patches of 32 px, `original` sends every
+  pixel (up to 30,000 patches). When `detail` is absent it means `high` — on
+  OpenAI's newest models it means `original`, which on a laptop is how a
+  model runs out of memory. An image that already fits is passed through
+  untouched. PNG, JPEG, WEBP and non-animated GIF are accepted; anything
+  above ~89 megapixels is refused before it is decoded.
 
 ### vLLM vs llama-server
 

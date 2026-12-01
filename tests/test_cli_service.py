@@ -49,7 +49,9 @@ def test_the_service_starts_things_the_same_way_the_cli_does(cli):
     assert "central.app:app" in commands["central"]
     assert "web/server.py" in commands["web"]
     for command in commands.values():
-        assert command[0].endswith(".venv/bin/python"), "must not use the system python"
+        # compared by path parts: on Windows str(Path) uses backslashes, and
+        # the suite imports this CLI there even though it refuses to run there
+        assert Path(command[0]).parts[-3:] == (".venv", "bin", "python"),             "must not use the system python"
 
 
 # ---- launchd ----
@@ -95,10 +97,12 @@ def test_the_unit_restarts_always(cli):
 def test_the_unit_quotes_the_command(cli):
     """An install path with a space in it would otherwise be split into
     separate arguments by systemd."""
-    command = [str(ROOT / "a dir" / "python"), "-m", "uvicorn"]
+    # a POSIX path, because that is what a systemd unit holds; built from
+    # ROOT it would carry backslashes on Windows, which shlex reads as escapes
+    command = ["/home/someone/a dir/.venv/bin/python", "-m", "uvicorn"]
     unit = cli._unit("central", command, {})
     line = next(ln for ln in unit.splitlines() if ln.startswith("ExecStart="))
-    assert shlex.split(line[len("ExecStart="):])[0].endswith("a dir/python")
+    assert shlex.split(line[len("ExecStart="):])[0] == "/home/someone/a dir/.venv/bin/python"
 
 
 def test_the_unit_carries_the_configuration(cli):

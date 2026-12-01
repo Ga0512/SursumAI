@@ -27,6 +27,8 @@ from core import ports
 from core.spec import Spec, SpecError
 from . import agent_client
 from . import auth as authmod
+from . import bodylimit
+from . import images
 from . import ratelimit
 from . import router as router_mod
 from .db import DeployState, Pool, RouterSession, Store
@@ -116,6 +118,11 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="SursumAI Central", lifespan=lifespan)
+
+# Added before CORS on purpose: Starlette makes the last middleware added the
+# outermost, and CORS has to wrap this one -- a 413 without CORS headers reaches
+# a browser on another origin as an opaque "CORS error" instead of the reason.
+app.add_middleware(bodylimit.BodyLimit)
 
 app.add_middleware(
     CORSMiddleware,
@@ -419,6 +426,22 @@ def _api_user(creds: HTTPAuthorizationCredentials | None = Depends(bearer)):
         raise HTTPException(status_code=401, detail="invalid or expired token")
     _rate_check(creds.credentials)
     return user
+
+
+async def _sized_images(messages):
+    """Inline images checked and sized to OpenAI's `detail` rules
+    (central/images.py) before they reach a model.
+
+    A text-only chat skips this entirely. The work runs in a worker thread:
+    decoding a photo is CPU and memory, and on the event loop it would stall
+    every other request the central is serving, streams included.
+    """
+    if not images.has_inline_images(messages):
+        return messages
+    try:
+        return await asyncio.to_thread(images.prepare, messages)
+    except images.ImageError as exc:
+        raise HTTPException(status_code=exc.status, detail=str(exc)) from None
 
 
 def _rate_check(credential: str) -> None:
@@ -1113,9 +1136,10 @@ async def chat_with_deploy(deploy_id: str, req: ChatRequest, user=Depends(_curre
     deploy = _get_owned_deploy(deploy_id, user.id)
     if not deploy.endpoint:
         raise HTTPException(status_code=409, detail=_no_endpoint(deploy))
+    messages = await _sized_images(req.messages)
     payload: dict = {
         "model": deploy.spec.model,
-        "messages": _add_no_think(req.messages) if _wants_no_thinking(req) else req.messages,
+        "messages": _add_no_think(messages) if _wants_no_thinking(req) else messages,
         "max_tokens": req.max_tokens,
         "stream": req.stream,
     }
@@ -1537,6 +1561,9 @@ async def openai_chat(req: RouterChatRequest, user=Depends(_api_user)):
         raise HTTPException(status_code=422, detail="session_id too long")
 
     kind, target = _resolve_target(user, req.model)
+    # after the target resolves: an unknown model is a cheap 404, and should
+    # not cost a photo decode first
+    req.messages = await _sized_images(req.messages)
     if kind == "deploy":
         return await _chat_with_deploy(target, req)
 

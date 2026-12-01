@@ -4,3 +4,7 @@ fastapi==0.141.1
 uvicorn==0.52.4
 huggingface_hub==1.30.0
 python-dotenv==1.2.3
+# Images in a chat are sized to OpenAI's `detail` rules before they reach a
+# model (central/images.py). 12.3.0, not 13: 13.0 ships no wheel for Python
+# 3.10, which this project supports, and pip would try to compile it.
+pillow==12.3.0

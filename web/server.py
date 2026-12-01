@@ -12,7 +12,7 @@ from pathlib import Path
 
 WEB_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from core import ports  # noqa: E402
+from core import limits, ports  # noqa: E402
 
 CENTRAL_URL = os.environ.get("SURSUMAI_CENTRAL", f"http://localhost:{ports.CENTRAL_PORT}")
 
@@ -27,8 +27,9 @@ UPSTREAM_TIMEOUT = float(os.environ.get("SURSUMAI_CHAT_TIMEOUT", 900)) + 60
 
 # Content-Length is read straight off the wire and the body goes to memory.
 # On loopback that is a non-issue; SURSUMAI_BIND makes this port reachable
-# from the network, and then an unbounded read is the whole attack.
-MAX_BODY = max(int(os.environ.get("SURSUMAI_MAX_BODY_MB", "32")), 1) * 1024 * 1024
+# from the network, and then an unbounded read is the whole attack. The
+# number lives in core/limits.py so the central enforces the same one.
+MAX_BODY = limits.MAX_BODY
 
 
 def _json_error(headers: http.server.BaseHTTPRequestHandler, status: int,
@@ -184,6 +185,24 @@ def _forward(headers: http.server.BaseHTTPRequestHandler, central_url: str, meth
 
 class ProxyHandler(http.server.SimpleHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
+
+    def end_headers(self):
+        # The dashboard's own files. /api responses are left alone: _forward
+        # already sends its own no-cache there, and adding it here would send
+        # the header twice. Without a Cache-Control the browser
+        # applies heuristic freshness and reuses a stored copy without asking
+        # -- and `sursumai update` stops this server, so a copy cut short
+        # mid-download, or one from the previous version next to a new
+        # index.html, rendered as a page half styled with no hint why.
+        # `no-cache` is not "no store": the browser keeps its copy and asks
+        # first, and SimpleHTTPRequestHandler already answers that with a
+        # 304 from Last-Modified, so an unchanged file costs one tiny round
+        # trip and a changed one is never served stale.
+        # getattr: a malformed request line is refused by send_error() before
+        # parse_request() has assigned self.path at all
+        if not getattr(self, "path", "").startswith("/api"):
+            self.send_header("Cache-Control", "no-cache")
+        super().end_headers()
 
     def _maybe_proxy(self, method: str):
         if self.path.startswith("/api"):

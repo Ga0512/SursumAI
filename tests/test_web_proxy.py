@@ -95,7 +95,10 @@ def _proxy(central, chat_timeout=900):
 
 def _post(srv, path="/api/deploys/x/chat"):
     """Returns (response, [(seconds, bytes), ...]) with arrival times."""
-    t0 = time.time()
+    # monotonic, never time(): the wall clock can be stepped mid-test (WSL
+    # resyncs its drifting clock with the host), and an arrival spread of
+    # -15 s failed this as "buffered" with the proxy streaming fine
+    t0 = time.monotonic()
     conn = http.client.HTTPConnection("127.0.0.1", srv.server_address[1], timeout=30)
     conn.request("POST", path, body=b'{"stream":true}',
                  headers={"Content-Type": "application/json"})
@@ -105,7 +108,7 @@ def _post(srv, path="/api/deploys/x/chat"):
         part = res.read1(65536)
         if not part:
             break
-        parts.append((time.time() - t0, part))
+        parts.append((time.monotonic() - t0, part))
     conn.close()
     return res, parts
 
@@ -293,3 +296,65 @@ def test_oversized_body_is_refused_before_it_is_read(plumbing, monkeypatch):
     # keep-alive connection: our 413 was followed by a bogus 400
     assert headers.get("connection") == "close"
     assert b"Bad request syntax" not in body
+
+
+# ---- the dashboard's own files ----
+
+@pytest.fixture
+def static_server():
+    """The real ProxyHandler serving the real web/ directory."""
+    import functools
+    handler = functools.partial(web_server.ProxyHandler, directory=str(web_server.WEB_DIR))
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    yield srv
+    srv.shutdown()
+    srv.server_close()
+
+
+def _get(srv, path, headers=None):
+    conn = http.client.HTTPConnection("127.0.0.1", srv.server_address[1], timeout=30)
+    conn.request("GET", path, headers=headers or {})
+    res = conn.getresponse()
+    body = res.read()
+    conn.close()
+    return res, body
+
+
+@pytest.mark.parametrize("path", ["/", "/style.css", "/app.js"])
+def test_the_dashboard_files_are_revalidated_not_reused(static_server, path):
+    """A page half styled after `sursumai update`: the browser reused a copy
+    of style.css without asking -- heuristic freshness, since nothing said
+    otherwise -- next to a newer index.html. `no-cache` makes it ask first."""
+    res, body = _get(static_server, path)
+    assert res.status == 200 and body
+    assert res.getheader("Cache-Control") == "no-cache"
+    assert res.getheader("Last-Modified"), "without it there is nothing to revalidate against"
+
+
+def test_an_unchanged_file_costs_a_304_not_a_download(static_server):
+    """The price of asking first has to be small, or this trades a rare
+    broken page for a slow one every time."""
+    first, _ = _get(static_server, "/style.css")
+    again, body = _get(static_server, "/style.css",
+                       {"If-Modified-Since": first.getheader("Last-Modified")})
+    assert again.status == 304
+    assert body == b""
+
+
+def test_api_responses_get_the_header_once(plumbing):
+    """_forward already sends its own no-cache on every /api response; the
+    static rule must stay out of its way, or the header goes out twice."""
+    proxy = plumbing(stream=False)
+    res, _ = _post(proxy)
+    assert res.headers.get_all("Cache-Control") == ["no-cache"]
+
+
+def test_a_malformed_request_line_is_answered_not_crashed(static_server):
+    """send_error() can run before parse_request() assigns self.path at all.
+    Five words with a valid HTTP/1.1 version is that case: the version is
+    accepted (so headers are written, unlike a bare HTTP/0.9 line) and the
+    line is refused before the path is read. Reading self.path there raised
+    AttributeError and dropped the connection with no answer."""
+    status, _, _ = _raw(static_server, b"GET / / / HTTP/1.1\r\n\r\n")
+    assert status == 400

@@ -379,6 +379,63 @@ Os 3 processos **e as portas dos deploys (9000-9099)** escutam em `127.0.0.1`. E
   buraco que parece **aqui** porque esta API autentica por bearer e nunca por
   cookie, então página hostil não consegue ler a chave do localStorage de outra
   origem. Seria buraco se a autenticação fosse por cookie.
+- **Imagem é dimensionada no central, pelas regras do `detail` da OpenAI**
+  (`central/images.py`). Nada dimensionava: foto de celular de 12 MP ia crua
+  para o runtime, e modelo de visão transforma pixel em token na mesma memória
+  onde vivem os pesos e o KV cache — num MacBook (memória unificada) é assim que
+  o `llama-server` morre e o deploy amanhece `failed`. A OpenAI e a Anthropic
+  nunca deixam imagem crua chegar no modelo; o llama.cpp deixa. Não pode ser
+  flag do runtime: `--image-max-tokens` vale para o servidor inteiro, e o
+  `detail` é por requisição. Esquema de patches de 32 px: `low` cabe em 512×512;
+  `high` borda ≤ 2048 **e** ≤ 2.500 patches (busca binária, para não encolher
+  mais que o necessário); `original` sem redimensionar e recusado acima de
+  30.000 patches. **Duas divergências deliberadas da OpenAI:** `auto` (o padrão)
+  é `high`, não `original` — resolução cheia por padrão é exatamente o caso que
+  derruba um notebook; e acima de `MAX_PIXELS` (89,5 MP, o limite de bomba do
+  próprio Pillow, escrito por extenso para não mudar com upgrade) a imagem é
+  **recusada pelo cabeçalho, sem decodificar**, onde a OpenAI redimensionaria —
+  um PNG de 1 MB pode declarar um tamanho que decodifica em gigabytes. Imagem
+  que já cabe passa **byte a byte**, sem recompressão. WEBP é sempre
+  reconvertido para PNG: o llama.cpp decodifica com `stb_image`, que **não lê
+  WEBP**, então WEBP intacto morria no runtime. A rotação EXIF é aplicada nos
+  pixels ao reconverter (senão a foto em retrato chega deitada). JPEG grande é
+  decodificado já reduzido (`draft`). No máximo 2 imagens processadas ao mesmo
+  tempo (semáforo de thread; o trabalho roda em `asyncio.to_thread`). URL
+  `http(s)` **não** é baixada: o central buscaria qualquer endereço que o
+  chamador nomeasse, de dentro da rede dele. Erro é 400 no formato de cada
+  leitor; Pillow ausente é 503 com frase, e chat de texto continua igual.
+  Chat só de texto nem entra nesse caminho (`has_inline_images`).
+- **Pillow é pinado em 12.3.0, não 13.** O 13.0 não publica wheel para Python
+  3.10, que este projeto suporta — o `pip` tentaria compilar e o install
+  quebraria. Ao subir o pin, confira as wheels de cp310 a cp313 em macOS (arm e
+  x86) e Linux (x86 e arm).
+- **Teto de corpo no central, não só no proxy.** `core/limits.py` (`MAX_BODY`,
+  `SURSUMAI_MAX_BODY_MB`, 32 MB — o mesmo número da Anthropic) é lido pelos
+  dois. O uvicorn lê o corpo inteiro para a memória antes de qualquer rota, e o
+  central é o processo dono do banco e de toda decisão: com `SURSUMAI_BIND`, 2 GB
+  na porta 8001 derrubavam o plano de controle. `central/bodylimit.py` é ASGI
+  puro (dependência roda depois de o corpo ser lido). Corpo declarado acima do
+  teto é recusado **pela declaração, sem ler um byte**. Chunked é lido **pelo
+  middleware**, contando, e entregue ao app só se couber — levantar exceção de
+  dentro do `receive` não funciona, porque o FastAPI transforma qualquer erro
+  lendo o corpo num 400 "error parsing the body". Registrado **antes** do CORS
+  (o último `add_middleware` é o mais externo), para o 413 sair com cabeçalho de
+  CORS e o navegador de outra origem ver o motivo, não um "erro de CORS".
+- **Arquivos do dashboard vão com `Cache-Control: no-cache`.** Sem cabeçalho, o
+  navegador aplica frescor heurístico e reusa a cópia sem perguntar — e o
+  `sursumai update` para o web, então uma cópia cortada no meio, ou de outra
+  versão ao lado de um `index.html` novo, aparecia como página meio estilizada
+  sem pista nenhuma (visto no Mac: os cards de resumo virando texto corrido).
+  `no-cache` não é "não guarde": o navegador pergunta antes, e o
+  `SimpleHTTPRequestHandler` já responde 304 pelo `Last-Modified`. Escolhido no
+  lugar de `?v=` na URL, que exigiria lembrar de trocar o número a cada release.
+  O `/api` fica de fora porque o `_forward` já manda o próprio `no-cache` (senão
+  o cabeçalho sairia duas vezes), e o `end_headers` usa `getattr(self, "path")`
+  porque o `send_error` de linha de requisição malformada roda antes de o
+  `self.path` existir.
+- **Intervalo em teste se mede com `time.monotonic()`.** O relógio do WSL deriva
+  e é ressincronizado com o Windows, e um teste de streaming viu o último token
+  chegar 15 s *antes* do primeiro e falhou como "bufferizado".
 - **Timeout de chat é `SURSUMAI_CHAT_TIMEOUT` (900 s)**, não 180: modelo que raciocina num notebook pensa por minutos, e o timeout antigo cortava e dizia "unreachable" com o modelo vivo. Timeout diz que o modelo está demorando; só conexão recusada diz unreachable. O juiz do router tem `JUDGE_MAX_TOKENS = 1024` pelo mesmo motivo — com 120 um juiz que pensa devolvia veredito vazio e o router nunca escalava. Preflight de porta espera até `SURSUMAI_PORT_WAIT` (90 s) por uma porta recém-liberada (o Docker Desktop leva 30 s+).
 - **URL que o usuário copia é sempre absoluta e sempre `/v1`.** `API` (`"/api"`) é relativo e só funciona dentro da página, pelo proxy do web; snippets, Base URL e o curl do Playground usam `publicBaseUrl()` (`http://<host>:8001/v1`). Um snippet com `base_url="/api/v1"` quebrou no primeiro `python`, e o curl de modelo apontava para `/deploys/{id}/chat` — rota de gerenciamento que recusa API key com 403.
 - Resposta direta de um deploy volta com `model` = `spec.model`: o llama-server devolve o caminho do GGUF no container (`/models/…gguf`). Vale para resposta normal e streaming (`_relabel_upstream` com `session_id=None`).
@@ -391,7 +448,7 @@ Os 3 processos **e as portas dos deploys (9000-9099)** escutam em `127.0.0.1`. E
 - **Runtime que morre explica o porquê.** `_DEATHS` + `_why_it_died()` em `central/app.py` leem o log do deploy e devolvem uma frase com o próximo passo ("this model was not published quantized that way — set Quantization back to None"). Cada padrão veio de uma falha real numa GPU; não adivinhe, acrescente quando vir outra. Case o texto do **erro**, não o nome da opção: `trust_remote_code` aparece no dump de configuração do vLLM mesmo quando está ligado, e a mensagem mandava ligar o que já estava. O traceback continua em Logs.
 - **UI sem enchimento.** Card saudável não mostra o checklist do preflight (fica no Details); métrica que o runtime não exporta (llama: requests, TTFT, KV, latência, token/s) não vira quadrado com "—", some; o reasoning do modelo fica recolhido num `<details>`; markdown básico é renderizado com o HTML escapado antes (`renderMarkdown`). O card do pool mostra o estado real (verde só com todos os membros rodando, vermelho com menos de 2) e o modal de pool pré-seleciona do menor para o maior modelo (`paramsOf` pelo nome) — a ordem é a configuração do router.
 - O proxy de chat (`POST /deploys/{id}/chat`) aceita `messages: list[dict]` genérico, para o playground mandar `image_url` (data URL base64) em modelos de visão. O botão "Image" só habilita se o preflight trouxe `vision.ok`.
-- `requirements.txt` é mínimo e **todo pinado com `==`** (fastapi, uvicorn, huggingface_hub, python-dotenv): instalador que resolve "latest" dá um build diferente para cada usuário. vLLM vem da imagem docker, nunca do pip.
+- `requirements.txt` é mínimo e **todo pinado com `==`** (fastapi, uvicorn, huggingface_hub, python-dotenv, pillow): instalador que resolve "latest" dá um build diferente para cada usuário. vLLM vem da imagem docker, nunca do pip.
 - `VERSION` é lido por `/meta/update` e por `sursumai update`. O "latest" vem do **release mais novo** na API do GitHub, não de `raw/main/VERSION`; o update baixa o `install.sh` da própria tag e roda com `SURSUMAI_VERSION=v<X.Y.Z>`. Ao lançar: bump em `VERSION`, no `SURSUMAI_PINNED` do `install.sh`, no comando de instalação do README e do site (`site/index.html`, `site/site.js`), e publique o `SHA256SUMS` do tarball no release (o instalador aborta se o hash não bater, e só avisa se não houver hash publicado).
 
 ### Uma edição só
