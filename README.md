@@ -144,6 +144,11 @@ shell that ran it. Secrets are never written there: the agent key stays in
 On a Linux server also run `sudo loginctl enable-linger $USER`, or the service
 stops when you log out. The command tells you if that is missing.
 
+With the service installed, `sursumai stop`, `restart`, `update` and plain
+`sursumai` go through launchd or systemd instead of starting and killing
+processes themselves — a killed process would just be brought back. An update
+replaces the code while the old version keeps serving, then restarts once.
+
 Exposing the API turns on a per-key limit of 120 requests a minute, because
 from that point the key is the only thing in front of your GPU. Set
 `SURSUMAI_RATE_LIMIT` to another number, or `0` if something in front of

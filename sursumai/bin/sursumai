@@ -234,7 +234,7 @@ def _service_commands() -> dict[str, list[str]]:
     }
 
 
-def _start_processes() -> None:
+def _start_processes(restart: bool = False) -> None:
     py = _venv_python()
     if not py.exists():
         print("first run — preparing the environment…")
@@ -246,20 +246,31 @@ def _start_processes() -> None:
     # not the processes: without this, `sursumai` saw them up and kept serving
     # the old version as if nothing had changed
     running = RUNNING_VERSION.read_text().strip() if RUNNING_VERSION.exists() else None
-    if len(_down()) < len(PORT_INFO) and running != _local_version():
+    stale = len(_down()) < len(PORT_INFO) and running != _local_version()
+    if stale:
         print(f"SursumAI was updated to {_local_version()} — restarting it…")
-        cmd_stop(argparse.Namespace())
-    env = {**os.environ, "AGENT_URL": AGENT_URL, "SURSUMAI_BIND": BIND}
 
-    commands = _service_commands()
-    for name, info in PORT_INFO.items():
-        if _port_open(info["port"]):
-            continue
-        with open(LOG_DIR / f"{name}.log", "ab") as logf:
-            subprocess.Popen(
-                commands[name], cwd=SURSUMAI_ROOT, env=env,
-                stdout=logf, stderr=subprocess.STDOUT, start_new_session=True,
-            )
+    if _service_installed():
+        # the manager owns the processes: starting our own copies next to them
+        # would only fight it for the ports
+        if restart or stale:
+            _service_ctl("restart")
+            time.sleep(1)       # let the old ones release the ports, as below
+        else:
+            _service_ctl("start")
+    else:
+        if restart or stale:
+            _kill_processes()
+        env = {**os.environ, "AGENT_URL": AGENT_URL, "SURSUMAI_BIND": BIND}
+        commands = _service_commands()
+        for name, info in PORT_INFO.items():
+            if _port_open(info["port"]):
+                continue
+            with open(LOG_DIR / f"{name}.log", "ab") as logf:
+                subprocess.Popen(
+                    commands[name], cwd=SURSUMAI_ROOT, env=env,
+                    stdout=logf, stderr=subprocess.STDOUT, start_new_session=True,
+                )
 
     # the first start after an install compiles every module and fetches the
     # Pro module: well past 20 s on a laptop, which reported a failure for
@@ -312,17 +323,27 @@ def cmd_status(args: argparse.Namespace) -> None:
         sys.exit(EXIT_ERROR)
 
 
-def cmd_stop(args: argparse.Namespace) -> None:
+def _kill_processes() -> None:
     for info in PORT_INFO.values():
         subprocess.run(["pkill", "-f", info["pattern"]],
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(1)
+
+
+def cmd_stop(args: argparse.Namespace) -> None:
+    if _service_installed():
+        # pkill is not a stop under a service manager: launchd's KeepAlive and
+        # systemd's Restart=always bring a killed process straight back
+        _service_ctl("stop")
+        ok("stopped web, central and agent (model deploys keep running) — "
+           "run `sursumai` to start them again")
+        return
+    _kill_processes()
     ok("stopped web, central and agent (model deploys keep running)")
 
 
 def cmd_restart(args: argparse.Namespace) -> None:
-    cmd_stop(args)
-    _start_processes()
+    _start_processes(restart=True)
     ok(f"restarted — {WEB_URL}")
 
 
@@ -443,11 +464,57 @@ def _run(cmd: list[str], check: bool = False) -> subprocess.CompletedProcess:
     return done
 
 
+def _service_installed() -> bool:
+    """Whether a service manager owns the three processes on this machine.
+
+    Once one does, stop, restart, start and update have to go through it:
+    `pkill` is not a stop when launchd's KeepAlive or systemd's
+    Restart=always brings the process straight back.
+    """
+    if sys.platform == "win32":
+        return False
+    if _is_mac():
+        return any((_launchd_dir() / f"{SERVICE_LABEL}.{n}.plist").exists()
+                   for n in PORT_INFO)
+    return any((_systemd_dir() / f"sursumai-{n}.service").exists() for n in PORT_INFO)
+
+
+def _service_ctl(action: str) -> None:
+    """start, stop or restart the three through the manager that owns them."""
+    names = list(PORT_INFO)
+    if _is_mac():
+        domain = f"gui/{os.getuid()}"
+        for name in names:
+            label = f"{SERVICE_LABEL}.{name}"
+            path = _launchd_dir() / f"{label}.plist"
+            if action == "stop":
+                # bootout unloads the job, so KeepAlive stops applying; the
+                # plist stays, and the next login or `sursumai` loads it again
+                _run(["launchctl", "bootout", f"{domain}/{label}"])
+            elif action == "start":
+                # "already loaded" is an error here and a harmless one: whether
+                # the ports answer is what the caller checks next
+                _run(["launchctl", "bootstrap", domain, str(path)])
+            else:
+                # -k kills the running instance first. A job that was stopped
+                # (booted out) is not loaded at all, and kickstart then fails:
+                # load it instead
+                if _run(["launchctl", "kickstart", "-k", f"{domain}/{label}"]).returncode != 0:
+                    _run(["launchctl", "bootstrap", domain, str(path)])
+        return
+    units = [f"sursumai-{n}.service" for n in names]
+    _run(["systemctl", "--user", action, *units], check=True)
+
+
 def _service_install() -> None:
     if sys.platform == "win32":
         raise CliError("run this inside WSL, not Windows — the services are Linux processes")
     if not _venv_python().exists():
         raise CliError("run `sursumai` once first, so the environment exists")
+    if not _service_installed():
+        # copies started by `sursumai` hold the ports: the service's own would
+        # fail to bind and the manager would restart them in a loop
+        _kill_processes()
     env = _service_env()
     commands = _service_commands()
     LOG_DIR.mkdir(parents=True, exist_ok=True)
@@ -796,15 +863,34 @@ def cmd_update(args: argparse.Namespace) -> None:
         if confirm.strip().lower() not in ("y", "yes"):
             print("aborted")
             return
-    cmd_stop(args)
+    service = _service_installed()
     env = {**os.environ, "SURSUMAI_VERSION": tag}
+    if service:
+        # Nothing is stopped first: launchd/systemd would bring the old code
+        # straight back, and the installer would then start a second copy on
+        # top. The installer only replaces the code; the manager restarts the
+        # three on it below -- and if the install fails, they never went down.
+        env["SURSUMAI_NO_START"] = "1"
+    else:
+        cmd_stop(args)
     # the installer comes from the tag being installed, not from a branch
     pipe = f"curl -fsSL {REPO_URL}/raw/{tag}/install.sh | bash"
     print("running installer…")
     result = subprocess.run(["bash", "-c", pipe], env=env)
+    # What is installed is read, not inferred from the exit status. Every
+    # macOS install used to exit 1 after finishing (a `[ -d … ] && echo` as
+    # the installer's last line), and this said "left on the current
+    # version" to a Mac that was already on the new one.
+    now = _local_version()
+    if now != tag.lstrip("v"):
+        raise CliError(f"the installer failed — SursumAI is still on {now}")
+    if service:
+        _start_processes(restart=True)
     if result.returncode != 0:
-        raise CliError("the installer failed — SursumAI was left on the current version")
-    ok(f"updated to {tag.lstrip('v')}. run `sursumai` to start")
+        warn(f"updated to {now}, but the installer ended with an error "
+             f"(exit {result.returncode}) — the lines above say what")
+        return
+    ok(f"updated to {now}")
 
 
 def _stop_models() -> None:
@@ -872,7 +958,12 @@ def cmd_uninstall(args: argparse.Namespace) -> None:
             print("aborted")
             return
     _stop_models()
-    cmd_stop(args)
+    if _service_installed():
+        # left behind, the service files point at a deleted install and the
+        # manager retries them at every login, forever
+        _service_uninstall()
+    else:
+        cmd_stop(args)
     for path in _uninstall_paths():
         try:
             if path.is_symlink() or path.is_file():

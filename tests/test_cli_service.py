@@ -152,3 +152,193 @@ def test_windows_is_refused_with_a_sentence(cli, monkeypatch):
     monkeypatch.setattr(cli.sys, "platform", "win32")
     with pytest.raises(cli.CliError, match="WSL"):
         cli._service_install()
+
+
+# ---- the other commands, once a service owns the processes ----
+#
+# Found on a real Mac right after `sursumai service install`: launchd's
+# KeepAlive brings back whatever is killed, so `stop` (a pkill) stopped
+# nothing, `restart` started copies next to the ones launchd revived, and
+# `update` had launchd revive the OLD code while the installer was still
+# copying the new one. These fakes record what would be sent to launchctl or
+# systemctl; whether launchd itself behaves was checked on that Mac.
+
+import subprocess  # noqa: E402
+
+
+@pytest.fixture
+def host(cli, monkeypatch, tmp_path):
+    """A machine with no real processes: every outside effect is recorded."""
+    calls = []
+    state = {"version": "1.0.30", "kickstart_rc": 0}
+
+    def fake_run(cmd, check=False):
+        calls.append(list(cmd))
+        rc = state["kickstart_rc"] if cmd[:2] == ["launchctl", "kickstart"] else 0
+        return subprocess.CompletedProcess(cmd, rc, "", "")
+
+    def no_popen(*a, **kw):
+        raise AssertionError("started its own copy of a process the service owns")
+
+    monkeypatch.setattr(cli, "_run", fake_run)
+    monkeypatch.setattr(cli, "_kill_processes", lambda: calls.append(["pkill"]))
+    monkeypatch.setattr(cli.subprocess, "Popen", no_popen)
+    monkeypatch.setattr(cli.time, "sleep", lambda s: None)
+    monkeypatch.setattr(cli, "_down", lambda: [])
+    monkeypatch.setattr(cli, "_local_version", lambda: state["version"])
+    monkeypatch.setattr(cli, "LOG_DIR", tmp_path / "logs")
+    monkeypatch.setattr(cli, "RUNNING_VERSION", tmp_path / "logs" / "running-version")
+    (tmp_path / "logs").mkdir()
+    (tmp_path / "logs" / "running-version").write_text("1.0.30")
+    venv = tmp_path / "python"
+    venv.write_text("")
+    monkeypatch.setattr(cli, "_venv_python", lambda: venv)
+    monkeypatch.setattr(cli.os, "getuid", lambda: 501, raising=False)
+    monkeypatch.setattr(cli, "_launchd_dir", lambda: tmp_path / "LaunchAgents")
+    monkeypatch.setattr(cli, "_systemd_dir", lambda: tmp_path / "systemd")
+
+    def as_mac(installed=True):
+        monkeypatch.setattr(cli.sys, "platform", "darwin")
+        if installed:
+            (tmp_path / "LaunchAgents").mkdir(exist_ok=True)
+            for name in cli.PORT_INFO:
+                (tmp_path / "LaunchAgents" / f"com.sursumai.{name}.plist").write_text("x")
+
+    def as_linux(installed=True):
+        monkeypatch.setattr(cli.sys, "platform", "linux")
+        if installed:
+            (tmp_path / "systemd").mkdir(exist_ok=True)
+            for name in cli.PORT_INFO:
+                (tmp_path / "systemd" / f"sursumai-{name}.service").write_text("x")
+
+    host = type("Host", (), {})()
+    host.calls, host.state, host.as_mac, host.as_linux = calls, state, as_mac, as_linux
+    return host
+
+
+def _sent(host, *prefix):
+    return [c for c in host.calls if c[:len(prefix)] == list(prefix)]
+
+
+def test_stop_under_launchd_unloads_instead_of_killing(cli, host):
+    host.as_mac()
+    cli.cmd_stop(None)
+    assert ["pkill"] not in host.calls, "launchd would bring a killed process straight back"
+    assert len(_sent(host, "launchctl", "bootout")) == 3
+
+
+def test_stop_without_a_service_is_unchanged(cli, host):
+    host.as_mac(installed=False)
+    cli.cmd_stop(None)
+    assert ["pkill"] in host.calls
+    assert not _sent(host, "launchctl")
+
+
+def test_restart_under_launchd_restarts_through_it(cli, host):
+    host.as_mac()
+    cli._start_processes(restart=True)
+    kicks = _sent(host, "launchctl", "kickstart")
+    assert len(kicks) == 3 and all("-k" in k for k in kicks)
+    assert ["pkill"] not in host.calls
+
+
+def test_restart_of_a_stopped_launchd_job_loads_it(cli, host):
+    """After `sursumai stop` the job is unloaded; kickstart fails on it."""
+    host.as_mac()
+    host.state["kickstart_rc"] = 113
+    cli._start_processes(restart=True)
+    assert len(_sent(host, "launchctl", "bootstrap")) == 3
+
+
+def test_restart_under_systemd(cli, host):
+    host.as_linux()
+    cli._start_processes(restart=True)
+    assert _sent(host, "systemctl", "--user", "restart") == [[
+        "systemctl", "--user", "restart",
+        "sursumai-web.service", "sursumai-central.service", "sursumai-agent.service"]]
+
+
+def test_start_under_a_service_never_spawns_copies(cli, host):
+    """`sursumai` with nothing stale asks the manager to start; Popen in the
+    fixture fails the test if a copy is started next to the service."""
+    host.as_mac()
+    cli._start_processes()
+    assert len(_sent(host, "launchctl", "bootstrap")) == 3
+    assert not _sent(host, "launchctl", "kickstart")
+
+
+def test_a_code_update_under_the_service_restarts_it(cli, host):
+    """New code on disk, old processes up: restarted through the manager, so
+    the new version is what serves."""
+    host.as_mac()
+    host.state["version"] = "1.0.31"          # RUNNING_VERSION still says 1.0.30
+    cli._start_processes()
+    assert len(_sent(host, "launchctl", "kickstart")) == 3
+
+
+def _update(cli, host, monkeypatch, installed_version, rc=0):
+    seen = {}
+
+    def installer(cmd, env=None, **kw):
+        seen["env"] = env
+        seen["calls_before"] = list(host.calls)
+        host.state["version"] = installed_version
+        return subprocess.CompletedProcess(cmd, rc)
+
+    monkeypatch.setattr(cli.subprocess, "run", installer)
+    cli.cmd_update(type("A", (), {"version": "v1.0.31", "yes": True})())
+    return seen
+
+
+def test_update_under_a_service_never_takes_it_down_first(cli, host, monkeypatch):
+    host.as_mac()
+    seen = _update(cli, host, monkeypatch, "1.0.31")
+    assert seen["calls_before"] == [], "something was stopped before installing"
+    assert seen["env"]["SURSUMAI_NO_START"] == "1", "the installer would start a second copy"
+    assert len(_sent(host, "launchctl", "kickstart")) == 3, "the new code was never loaded"
+
+
+def test_update_without_a_service_is_unchanged(cli, host, monkeypatch):
+    host.as_mac(installed=False)
+    seen = _update(cli, host, monkeypatch, "1.0.31")
+    assert ["pkill"] in seen["calls_before"]
+    assert "SURSUMAI_NO_START" not in seen["env"]
+
+
+def test_update_believes_the_installed_version_not_the_exit_status(cli, host,
+                                                                   monkeypatch, capsys):
+    """The Mac case: installed fine, installer exited 1, and this said the
+    update had failed and the old version was still there."""
+    host.as_mac(installed=False)
+    _update(cli, host, monkeypatch, "1.0.31", rc=1)
+    out = capsys.readouterr().out
+    assert "updated to 1.0.31" in out
+    assert "exit 1" in out
+
+
+def test_update_that_did_not_install_says_so(cli, host, monkeypatch):
+    host.as_mac()
+    with pytest.raises(cli.CliError, match="still on 1.0.30"):
+        _update(cli, host, monkeypatch, "1.0.30", rc=1)
+    assert not _sent(host, "launchctl", "kickstart"), "restarted for an install that failed"
+
+
+def test_installing_the_service_frees_the_ports_first(cli, host, monkeypatch):
+    """Processes started by `sursumai` hold the ports; the service's own copies
+    would fail to bind and be restarted in a loop."""
+    host.as_mac(installed=False)
+    monkeypatch.setattr(cli, "_service_env", lambda: {})
+    monkeypatch.setattr(cli, "_service_commands", lambda: {n: ["python"] for n in cli.PORT_INFO})
+    cli._service_install()
+    first_bootstrap = next(i for i, c in enumerate(host.calls) if c[:2] == ["launchctl", "bootstrap"])
+    assert ["pkill"] in host.calls[:first_bootstrap]
+
+
+def test_uninstalling_the_app_removes_the_service(cli, host, monkeypatch, tmp_path):
+    """Left behind, the plists point at a deleted install and launchd retries
+    them at every login."""
+    host.as_mac()
+    monkeypatch.setattr(cli, "_stop_models", lambda: None)
+    monkeypatch.setattr(cli, "_uninstall_paths", lambda: [])
+    cli.cmd_uninstall(type("A", (), {"yes": True})())
+    assert not list((tmp_path / "LaunchAgents").glob("com.sursumai.*.plist"))

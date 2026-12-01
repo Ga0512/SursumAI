@@ -91,6 +91,10 @@ run_with_timeout() {
   local watchdog=$!
   wait "$pid" 2>/dev/null || rc=$?
   kill "$watchdog" 2>/dev/null || true
+  # reap it now: left in the job table, bash 3.2 (macOS's /bin/bash) reports
+  # it later as `Terminated: 15 ( sleep "$secs"; kill -9 "$pid" )` in the
+  # middle of an install that is going fine
+  wait "$watchdog" 2>/dev/null || true
   return "$rc"
 }
 
@@ -434,4 +438,11 @@ else
   echo "  • This shell: export PATH=\"$BIN_DIR:\$PATH\"   (new terminals have it already)"
   echo "  • Or run:     $BIN_DIR/sursumai status"
 fi
-[ -d "$HOME/.local/share/applications" ] && echo "  • Icon:      SursumAI in the applications menu"
+# An `if`, never `[ -d … ] && echo`: that directory is Linux's application
+# menu and a Mac has none, so the test came out false and, as the last
+# command, made the whole script exit 1 -- every macOS install reported
+# failure after "Installation complete", and `sursumai update` believed it.
+if [ -d "$HOME/.local/share/applications" ]; then
+  echo "  • Icon:      SursumAI in the applications menu"
+fi
+exit 0

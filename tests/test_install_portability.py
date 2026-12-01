@@ -156,3 +156,71 @@ def test_the_right_line_is_found_among_others():
     body = ("1" * 64 + "  other.zip\n"
             + SHA + " *sursumai-1.0.27.tar.gz\n")
     assert _published_sha_lookup(body, "sursumai-1.0.27.tar.gz") == SHA
+
+
+# ---- an install that worked, reported as a failure ----
+
+def _bash():
+    import shutil
+    bash = shutil.which("bash")
+    if not bash:
+        pytest.skip("no bash on this machine")
+    return bash
+
+
+def _installer_ending() -> str:
+    """The real closing lines of install.sh, from the success message on."""
+    text = (ROOT / "install.sh").read_text(encoding="utf-8")
+    start = text.index('ok "Installation complete. Next steps:"')
+    return text[start:]
+
+
+@pytest.mark.parametrize("linux_menu", [False, True])
+def test_a_finished_install_exits_with_success(tmp_path, linux_menu):
+    """The last line was `[ -d ~/.local/share/applications ] && echo …`. That
+    directory is Linux's application menu and does not exist on a Mac, so
+    the test came out false, the line returned 1, and as the last command it
+    became the script's exit status: every macOS install ended in failure
+    after printing "Installation complete". `sursumai update` trusts that
+    status, and told a Mac on the new version it had stayed on the old one.
+    """
+    import subprocess
+
+    home = tmp_path / "home"
+    home.mkdir()
+    if linux_menu:
+        (home / ".local" / "share" / "applications").mkdir(parents=True)
+    script = ("set -euo pipefail\n"
+              'ok() { echo "ok: $*"; }\n'
+              'BIN_DIR="$HOME/.local/bin"\n'
+              + _installer_ending())
+    done = subprocess.run([_bash(), "-c", script], capture_output=True, text=True,
+                          env={"HOME": str(home), "PATH": "/usr/bin:/bin"})
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "Installation complete" in done.stdout
+
+
+def test_the_watchdog_still_kills_a_hung_probe():
+    """macOS has no timeout(1), so the installer stops a hung probe (a
+    `docker info` against a wedged daemon) with its own watchdog. The
+    watchdog is now reaped with `wait` after it is killed -- bash 3.2, the
+    one macOS ships, announced `Terminated: 15` mid-install otherwise. That
+    message does not reproduce on bash 5, so it has no test here; this one
+    guards that the change kept the watchdog doing its job."""
+    import re
+    import subprocess
+    import time
+
+    text = (ROOT / "install.sh").read_text(encoding="utf-8")
+    func = re.search(r"^run_with_timeout\(\) \{\n.*?^\}\n", text, re.S | re.M).group(0)
+    script = ("set -uo pipefail\n"
+              'real_sleep="$(command -v sleep)"\n'
+              'sleep() { "$real_sleep" "$@"; }\n'
+              "PATH=/nonexistent\n"
+              + func
+              + 'run_with_timeout 1 "$real_sleep" 30\n'
+              + 'echo "rc=$?"\n')
+    started = time.monotonic()
+    done = subprocess.run([_bash(), "-c", script], capture_output=True, text=True, timeout=25)
+    assert time.monotonic() - started < 10, "the hung probe was not killed"
+    assert "rc=0" not in done.stdout, "a killed probe must not report success"

@@ -344,6 +344,27 @@ Os 3 processos **e as portas dos deploys (9000-9099)** escutam em `127.0.0.1`. E
   `SECRET` ou `PASSWORD` no nome é descartada, e o `AGENT_KEY` continua só no
   `~/.sursumai/agent.key`. No Linux, sem `loginctl enable-linger` a unit de
   usuário morre no logout, e o comando avisa.
+- **Com serviço instalado, os outros comandos passam pelo gerenciador.** Achado
+  no Mac logo depois do primeiro `service install`: o `KeepAlive` do launchd
+  ressuscita o que morre, então `stop` (um `pkill`) não parava nada, `restart`
+  subia cópias ao lado das ressuscitadas, e `update` fazia o launchd religar o
+  código **antigo** enquanto o instalador copiava o novo. `_service_installed()`
+  decide pelos arquivos de serviço; `_service_ctl()` faz `bootout`/`bootstrap`/
+  `kickstart -k` (launchd, com `bootstrap` de plano B para job descarregado) ou
+  `systemctl --user stop|start|restart`. O `update` com serviço **não para nada
+  antes**: roda o instalador com `SURSUMAI_NO_START=1` e reinicia pelo
+  gerenciador no fim — se o install falha, nunca saiu do ar. `service install`
+  mata antes as cópias que o CLI subiu (senão as do serviço não pegam a porta e
+  entram em loop), e `sursumai uninstall` remove o serviço (senão os plists
+  apontam para uma instalação apagada, retentada a cada login). O `update` lê o
+  `VERSION` instalado em vez de confiar no código de saída do instalador.
+- **A última linha do `install.sh` é um `if`, seguido de `exit 0`.** Era
+  `[ -d ~/.local/share/applications ] && echo …`: essa pasta é do menu do Linux
+  e não existe no Mac, o teste dava falso e, sendo o último comando, todo
+  install em macOS terminava com código 1 depois de "Installation complete".
+  Nunca termine script com `cond && cmd`. O vigia do `run_with_timeout` é
+  recolhido com `wait` depois do `kill`: o bash 3.2 do macOS anunciava
+  `Terminated: 15` no meio de um install que ia bem.
 - **Histórico do deploy em `deploy_events`.** O deploy tinha **uma** coluna
   `error`, sobrescrita em cada transição, então "por que isso virou `failed` às
   3h e voltou às 3h02" não tinha resposta em lugar nenhum — o router já guardava
