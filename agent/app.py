@@ -72,6 +72,9 @@ class StartRequest(BaseModel):
 
 class PreflightRequest(BaseModel):
     spec: dict
+    # set for a redeploy: the port may then be held by this deploy's own
+    # server, which the start replaces
+    deploy_id: str | None = None
 
 
 OPEN_PATHS = {"/health"}
@@ -288,7 +291,11 @@ async def model_fit(model: str, runtime: str = "llama"):
     }
 
 
-def _port_check(spec: Spec) -> dict:
+def _serving(deploy_id: str) -> bool:
+    return executor.is_running(deploy_id) or executor_llama.is_running(deploy_id)
+
+
+def _port_check(spec: Spec, deploy_id: str | None = None) -> dict:
     """The central allocates the port, but only the agent's machine knows
     whether something else is already sitting on it."""
     port = executor_llama.deploy_port("", spec) if spec.port else None
@@ -299,6 +306,15 @@ def _port_check(spec: Spec) -> dict:
         return {"name": "port", "ok": False,
                 "detail": f"port {port} is outside the deploy range "
                           f"{ports.PORT_MIN}-{ports.PORT_MAX}"}
+    # A redeploy of a model that is running: its port is taken by the very
+    # server being replaced. This was refused as "something outside
+    # SursumAI", so a redeploy only ever worked on a model that had died.
+    # The old server is stopped in the start, after this check passes, so a
+    # redeploy with a setting that fails here never takes the model down.
+    if deploy_id and not ports.is_free(port) and _serving(deploy_id):
+        return {"name": "port", "ok": True,
+                "detail": f"port {port} is held by this deployment's current "
+                          "server — it is replaced when the new one starts"}
     # A deploy created right after destroying another is handed the port that
     # was just freed. The old server can take a while to let go of it — Docker
     # Desktop's port proxy regularly needs 30s+ after the container is gone —
@@ -322,7 +338,7 @@ async def preflight(req: PreflightRequest, x_agent_key: str | None = Header(None
     except SpecError as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
     checks = await asyncio.to_thread(_executor(spec.runtime).preflight, spec)
-    checks.insert(0, await asyncio.to_thread(_port_check, spec))
+    checks.insert(0, await asyncio.to_thread(_port_check, spec, req.deploy_id))
     return {"runtime": spec.runtime, "checks": checks}
 
 
@@ -381,7 +397,23 @@ def _spec_for(deploy_id: str) -> Spec | None:
     return spec
 
 
+def _replace_running(deploy_id: str, spec: Spec) -> None:
+    """Stop whatever still serves this deploy before its new server starts.
+
+    The start never did: a redeploy launched a second llama-server next to
+    the first, which kept the port, and overwrote the pid file -- the first
+    became an orphan the agent could no longer see or stop. Both executors'
+    stops are called because the runtime may have changed in the redeploy.
+    """
+    executor.stop(deploy_id)
+    executor_llama.stop(deploy_id)
+    port = executor_llama.deploy_port("", spec) if spec.port else None
+    if port is not None and ports.in_range(port):
+        ports.wait_until_free(port, timeout=PORT_RELEASE_WAIT)
+
+
 async def _deploy_job(deploy_id: str, spec: Spec) -> None:
+    await asyncio.to_thread(_replace_running, deploy_id, spec)
     SPECS[deploy_id] = spec
     _persist_spec(deploy_id, spec)
     try:

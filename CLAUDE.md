@@ -365,6 +365,23 @@ Os 3 processos **e as portas dos deploys (9000-9099)** escutam em `127.0.0.1`. E
   Nunca termine script com `cond && cmd`. O vigia do `run_with_timeout` é
   recolhido com `wait` depois do `kill`: o bash 3.2 do macOS anunciava
   `Terminated: 15` no meio de um install que ia bem.
+- **Redeploy de modelo que está rodando.** Num Mac real o redeploy de um modelo
+  saudável era recusado por "port 9000 is already in use — something outside
+  SursumAI": quem estava na porta era o próprio modelo. Três defeitos: o
+  preflight checava a porta antes de qualquer coisa parar o servidor antigo (só
+  funcionava com modelo já morto); o start subia um `llama-server` novo **sem
+  parar o antigo** e sobrescrevia o pid file, deixando um órfão na porta; e o
+  pid file era o único jeito de achar o servidor, então o órfão fazia o deploy
+  ler `failed` respondendo requisições. Agora o central manda `deploy_id` no
+  preflight (**por keyword** — todo `agent_client` recebe o `agent` por último,
+  e o Pro roteia por essa posição), o `_port_check` aceita a porta ocupada **só**
+  pelo servidor do próprio deploy, o `_deploy_job` do agent para o antigo (os dois
+  executores, porque o runtime pode ter mudado) **depois** do preflight e antes
+  do start — config inválida nunca derruba o modelo que funcionava —, e
+  `_binary_find` acha o `llama-server` pela linha de comando: o caminho do
+  `--api-key-file` tem o id inteiro do deploy, então casa com ele e com nada
+  mais. `is_running` adota o órfão (reescreve o pid file) e `stop` o mata. `ps -A
+  -ww -o pid= -o args=`, nunca `-e` (no macOS `-e` imprime o ambiente).
 - **Histórico do deploy em `deploy_events`.** O deploy tinha **uma** coluna
   `error`, sobrescrita em cada transição, então "por que isso virou `failed` às
   3h e voltou às 3h02" não tinha resposta em lugar nenhum — o router já guardava

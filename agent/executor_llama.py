@@ -393,38 +393,89 @@ def _pid_file(deploy_id: str) -> Path:
     return LOGS_DIR / f"{deploy_id[:12]}.pid"
 
 
-def _binary_is_running(deploy_id: str) -> bool:
-    pid_path = _pid_file(deploy_id)
-    if not pid_path.exists():
-        return False
+def _binary_find(deploy_id: str) -> list[int]:
+    """Every llama-server serving this deploy, found by its command line.
+
+    The pid file is the normal way, and it lost track: a redeploy started a
+    new server without stopping the old one and overwrote the file, so the
+    old process stayed on the port, invisible -- the deploy read `failed`
+    while it answered requests, and the next redeploy was refused for its
+    own port as "something outside SursumAI". The --api-key-file path names
+    the deploy in full, so a match is this deploy's server and nothing else.
+    """
+    if sys.platform == "win32":
+        return []
+    signature = str(_key_file(deploy_id))
     try:
-        pid = int(pid_path.read_text().strip())
+        # -A and -o args mean the same on macOS and Linux (-e does not: on
+        # macOS it prints the environment); -ww so a long command line is not
+        # cut before the signature
+        out = subprocess.run(["ps", "-A", "-ww", "-o", "pid=", "-o", "args="],
+                             capture_output=True, text=True, timeout=10).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return []
+    found = []
+    for line in out.splitlines():
+        pid, _, command = line.strip().partition(" ")
+        if signature in command and "llama-server" in command:
+            try:
+                found.append(int(pid))
+            except ValueError:
+                continue
+    return found
+
+
+def _alive(pid: int) -> bool:
+    try:
         os.kill(pid, 0)
         return True
-    except (ValueError, OSError, ProcessLookupError):
+    except (OSError, ProcessLookupError):
         return False
+
+
+def _pid_from_file(deploy_id: str) -> int | None:
+    try:
+        return int(_pid_file(deploy_id).read_text().strip())
+    except (ValueError, OSError):
+        return None
+
+
+def _binary_is_running(deploy_id: str) -> bool:
+    pid = _pid_from_file(deploy_id)
+    if pid is not None and _alive(pid):
+        return True
+    found = _binary_find(deploy_id)
+    if found:
+        # adopt it: from here on status, stop and redeploy see it again
+        _pid_file(deploy_id).write_text(str(found[0]))
+        return True
+    return False
 
 
 def _binary_stop(deploy_id: str) -> None:
-    pid_path = _pid_file(deploy_id)
-    if pid_path.exists():
+    pids = set(_binary_find(deploy_id))
+    pid = _pid_from_file(deploy_id)
+    if pid is not None:
+        pids.add(pid)
+    for pid in pids:
         try:
-            pid = int(pid_path.read_text().strip())
             os.kill(pid, signal.SIGTERM)
-            for _ in range(20):
-                try:
-                    os.kill(pid, 0)
-                except ProcessLookupError:
-                    break
-                time.sleep(0.1)
-            else:
+        except (OSError, ProcessLookupError):
+            continue
+    for pid in pids:
+        for _ in range(20):
+            if not _alive(pid):
+                break
+            time.sleep(0.1)
+        else:
+            try:
                 os.kill(pid, signal.SIGKILL)
-        except (ValueError, OSError, ProcessLookupError):
-            pass
-        try:
-            pid_path.unlink()
-        except OSError:
-            pass
+            except (OSError, ProcessLookupError):
+                pass
+    try:
+        _pid_file(deploy_id).unlink()
+    except OSError:
+        pass
 
 
 # ---- HF resolution ----

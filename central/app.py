@@ -597,10 +597,14 @@ async def _wait_healthy(deploy_id: str, machine_id: str | None = None,
     return False
 
 
-async def _run_preflight(spec: Spec, machine_id: str | None = None) -> list[dict] | None:
+async def _run_preflight(spec: Spec, machine_id: str | None = None,
+                         deploy_id: str | None = None) -> list[dict] | None:
     try:
         agent = await asyncio.to_thread(_agent, machine_id)
-        result = await asyncio.to_thread(agent_client.preflight, spec.to_dict(), agent)
+        # by keyword: every agent_client call takes the agent last, and the
+        # Pro module's machines are routed by that position
+        result = await asyncio.to_thread(agent_client.preflight, spec.to_dict(), agent,
+                                         deploy_id=deploy_id)
         return result.get("checks")
     except agent_client.AgentError as e:
         if machine_id is not None:
@@ -618,7 +622,7 @@ async def _deploy_job(deploy_id: str) -> None:
 
     deploy.status = DeployState.CHECKING
     store.update(deploy)
-    checks = await _run_preflight(deploy.spec, deploy.machine_id)
+    checks = await _run_preflight(deploy.spec, deploy.machine_id, deploy.id)
     deploy = store.get(deploy_id)
     if deploy is None:
         return

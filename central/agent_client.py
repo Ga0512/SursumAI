@@ -75,8 +75,13 @@ def start(deploy_id: str, spec: dict, agent: str | None = None) -> dict:
                     timeout=PREFLIGHT_TIMEOUT, agent=agent)
 
 
-def preflight(spec: dict, agent: str | None = None) -> dict:
-    return _request("POST", "/preflight", {"spec": spec},
+def preflight(spec: dict, agent: str | None = None, deploy_id: str | None = None) -> dict:
+    body: dict = {"spec": spec}
+    if deploy_id:
+        # lets the agent tell this deploy's own server from a stranger on the
+        # port; an older agent ignores the field and behaves as before
+        body["deploy_id"] = deploy_id
+    return _request("POST", "/preflight", body,
                     timeout=PREFLIGHT_TIMEOUT, agent=agent)
 
 
