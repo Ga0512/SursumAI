@@ -375,9 +375,13 @@ Os 3 processos **e as portas dos deploys (9000-9099)** escutam em `127.0.0.1`. E
   ler `failed` respondendo requisições. Agora o central manda `deploy_id` no
   preflight (**por keyword** — todo `agent_client` recebe o `agent` por último,
   e o Pro roteia por essa posição), o `_port_check` aceita a porta ocupada **só**
-  pelo servidor do próprio deploy, o `_deploy_job` do agent para o antigo (os dois
-  executores, porque o runtime pode ter mudado) **depois** do preflight e antes
-  do start — config inválida nunca derruba o modelo que funcionava —, e
+  pelo servidor do próprio deploy, o agent para o antigo (os dois executores,
+  porque o runtime pode ter mudado) **depois** do preflight — config inválida
+  nunca derruba o modelo que funcionava — e **antes de responder ao `POST
+  /deploys`**, nunca no job em segundo plano: na 1.0.32 a parada ia no job, o
+  primeiro poll do central achava o servidor **velho** saudável e dava o
+  redeploy por concluído, e o reconcile pegava o intervalo antes do novo subir
+  e marcava `failed` — com o novo saudável logo depois (visto no Mac). E
   `_binary_find` acha o `llama-server` pela linha de comando: o caminho do
   `--api-key-file` tem o id inteiro do deploy, então casa com ele e com nada
   mais. `is_running` adota o órfão (reescreve o pid file) e `stop` o mata. `ps -A

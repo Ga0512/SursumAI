@@ -350,6 +350,15 @@ async def start_deploy(req: StartRequest, x_agent_key: str | None = Header(None)
         spec.validate()
     except SpecError as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
+    # The old server is stopped BEFORE this answers, not in the background
+    # job. The central starts polling the moment it gets the answer, and
+    # while the old server was still up its first poll read "healthy" and
+    # marked the redeploy done; the reconcile then saw the gap before the new
+    # server started (model resolution, the GGUF check) and marked it failed
+    # -- with the new server coming up healthy right after. Seen on a real
+    # Mac. The central waits PREFLIGHT_TIMEOUT for this call, which covers
+    # the stop and the port release.
+    await asyncio.to_thread(_replace_running, req.deploy_id, spec)
     asyncio.create_task(_deploy_job(req.deploy_id, spec))
     return {"deploy_id": req.deploy_id, "status": "started"}
 
@@ -413,7 +422,6 @@ def _replace_running(deploy_id: str, spec: Spec) -> None:
 
 
 async def _deploy_job(deploy_id: str, spec: Spec) -> None:
-    await asyncio.to_thread(_replace_running, deploy_id, spec)
     SPECS[deploy_id] = spec
     _persist_spec(deploy_id, spec)
     try:

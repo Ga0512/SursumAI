@@ -155,18 +155,44 @@ def test_a_new_deploy_is_never_excused(held_port, monkeypatch):
 
 # ---- the start replaces, in that order ----
 
-def test_the_old_server_is_stopped_before_the_new_one_starts(monkeypatch, tmp_path):
+@pytest.fixture
+def recorded(monkeypatch):
     order = []
-    monkeypatch.setattr(executor, "stop", lambda d: order.append("stop vllm"))
-    monkeypatch.setattr(executor_llama, "stop", lambda d: order.append("stop llama"))
+
+    def slow_stop(name):
+        def _stop(deploy_id):
+            time.sleep(0.3)      # a real stop waits for the process to exit
+            order.append(name)
+        return _stop
+
+    monkeypatch.setattr(executor, "stop", slow_stop("stop vllm"))
+    monkeypatch.setattr(executor_llama, "stop", slow_stop("stop llama"))
     monkeypatch.setattr(executor_llama, "start", lambda spec, d: order.append("start"))
     monkeypatch.setattr(agent_app, "_persist_spec", lambda d, s: None)
     monkeypatch.setattr(agent_app.ports, "wait_until_free", lambda *a, **kw: True)
+    return order
+
+
+def test_the_old_server_is_gone_before_the_agent_answers(recorded):
+    """The 1.0.32 bug, on a real Mac: the stop ran in the background after
+    the agent had answered, the central's first poll found the OLD server
+    healthy and called the redeploy done, and the reconcile then caught the
+    gap before the new one and marked the deploy failed -- while the new
+    server came up healthy."""
+    from fastapi.testclient import TestClient
+
     spec = Spec(model="org/m", runtime="llama", port=9000)
-    asyncio.run(agent_app._deploy_job("d1", spec))
-    assert order.index("start") > order.index("stop llama")
-    assert order.index("start") > order.index("stop vllm"), \
+    with TestClient(agent_app.app) as client:
+        resp = client.post("/deploys", json={"deploy_id": "d1", "spec": spec.to_dict()},
+                           headers={"X-Agent-Key": "test-agent-key"})
+        recorded.append("answered")
+        time.sleep(0.2)          # let the background start run
+    assert resp.status_code == 202, resp.text
+    assert recorded.index("stop llama") < recorded.index("answered"), \
+        "the central was told to start polling while the old server still answered"
+    assert recorded.index("stop vllm") < recorded.index("answered"), \
         "a redeploy that changed runtime would leave the old one running"
+    assert recorded.index("start") > recorded.index("stop llama")
 
 
 # ---- the central says which deploy it is ----
