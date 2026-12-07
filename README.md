@@ -83,7 +83,7 @@ The installer downloads a **released tag** — never a moving branch — and
 verifies the tarball against the sha256 published with that release before it
 writes a single file.
 
-SursumAI Pro (beta) runs models on your other computers and servers over SSH.
+SursumAI Pro runs models on your other computers and servers over SSH.
 It is a subscription, not another install: click **Go Pro** in the dashboard,
 sign in, subscribe, create a token and paste it back in the dashboard. The
 Machines tab appears without a restart; your models, keys and data stay where

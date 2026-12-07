@@ -1068,11 +1068,6 @@ a.btn { text-decoration: none; }
   font-size: 1.1rem; font-weight: 600;
   display: flex; align-items: center; gap: var(--s2);
 }
-.plan-soon {
-  font-size: 0.68rem; font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase;
-  color: var(--accent); background: var(--accent-soft);
-  border-radius: 999px; padding: 2px 8px;
-}
 .plan-price { display: flex; align-items: baseline; gap: var(--s2); margin-top: var(--s2); }
 .plan-price b { font-size: 2.2rem; font-weight: 700; letter-spacing: -0.03em; color: var(--ink); }
 .plan-price span { font-size: 0.85rem; color: var(--text-muted); }
