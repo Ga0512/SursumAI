@@ -596,6 +596,9 @@ def test_uninstall_and_update_need_a_session(client):
     ("torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 2 GiB", "did not fit in the GPU"),
     ("OSError: You are trying to access a gated repo", "gated on Hugging Face"),
     ("ValueError: Loading Qwen requires you to execute the configuration file", "Trust remote code"),
+    # the Mac, Qwen4 on llama.cpp b10327
+    ("0.00.214.244 E llama_model_load: error loading model: unknown model architecture: "
+     "'qwen4exp'", "older than this model"),
     ("Segmentation fault (core dumped)", "open Logs"),
 ])
 def test_a_runtime_that_dies_is_explained_not_quoted(client, monkeypatch, log_line, expected):

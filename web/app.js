@@ -510,10 +510,44 @@ function setModelField(model) {
 const DEFAULT_QUANTS = ["Q4_K_M", "Q5_K_M", "Q6_K", "Q8_0", "Q4_0", "Q1_0"];
 let quantRepo = null;
 
+const SPLIT_RE = /-(\d{5})-of-(\d{5})\.gguf$/i;
+
 function ggufQuant(file) {
-  const stem = file.split("/").pop().replace(/\.gguf$/i, "");
+  const name = file.split("/").pop();
+  const stem = SPLIT_RE.test(name) ? name.replace(SPLIT_RE, "") : name.replace(/\.gguf$/i, "");
   const m = stem.match(/((?:UD-)?(?:I?Q\d[A-Z0-9_]*|BF16|F16|F32))$/i);
   return m ? m[1] : null;
+}
+
+/* The models a GGUF repo offers, the way the agent reads it
+   (agent/executor_llama.py, gguf_sets): a single file, or every part of a
+   split one with the sizes added up — big models are published split, and
+   leaving those out left a repo offering only its small MTP heads. The vision
+   encoder (mmproj) and the MTP heads are not models on their own. */
+function ggufModels(siblings) {
+  const groups = new Map();
+  for (const f of siblings) {
+    const path = f.rfilename || "";
+    const low = path.toLowerCase();
+    const folders = low.split("/").slice(0, -1);
+    if (!low.endsWith(".gguf") || low.includes("mmproj") || folders.includes("mtp")
+        || low.split("/").pop().startsWith("mtp-")) continue;
+    const m = SPLIT_RE.exec(path);
+    const key = m ? `split:${path.slice(0, m.index)}:${m[2]}` : `single:${path}`;
+    if (!groups.has(key)) groups.set(key, { total: m ? Number(m[2]) : 1, parts: new Map(), first: null });
+    const g = groups.get(key);
+    g.parts.set(m ? Number(m[1]) : 1, f.size || 0);
+    if (!m || Number(m[1]) === 1) g.first = path;
+  }
+  const out = [];
+  for (const g of groups.values()) {
+    const complete = g.parts.size === g.total
+      && [...g.parts.keys()].every((n) => n >= 1 && n <= g.total);
+    if (!complete || !g.first) continue;
+    const q = ggufQuant(g.first);
+    if (q) out.push({ q, file: g.first, size: [...g.parts.values()].reduce((a, b) => a + b, 0) });
+  }
+  return out;
 }
 
 function modelWithQuant() {
@@ -541,16 +575,22 @@ async function refreshQuants() {
     if (res.ok) files = (await res.json()).siblings || [];
   } catch { /* offline or private: Auto still works */ }
   if (quantRepo !== repo) return;             // the user moved on meanwhile
-  const quants = files
-    .filter((f) => /\.gguf$/i.test(f.rfilename) && !/mmproj/i.test(f.rfilename)
-                   && !/-\d{5}-of-\d{5}\.gguf$/i.test(f.rfilename))
-    .map((f) => ({ q: ggufQuant(f.rfilename), size: f.size || 0 }))
-    .filter((f) => f.q)
-    .sort((a, b) => a.size - b.size);
-  if (!quants.length) { row.classList.add("hidden"); return; }
+  const models = ggufModels(files);
+  if (!models.length) { row.classList.add("hidden"); return; }
+  // the same rule the agent applies with no quantization given (_pick_gguf):
+  // the first preferred one by file name, in repo order — so "Auto" names
+  // what will really be downloaded (UD-Q4_K_M counts as a Q4_K_M)
+  const auto = DEFAULT_QUANTS.map((d) => models.find((x) => x.file.includes(d)))
+    .find(Boolean) || models[0];
+  // one entry per quantization: the agent takes the shortest file name of a
+  // quantization, and a repo can carry one twice (a folder and the root)
+  const byQuant = new Map();
+  for (const x of models) {
+    const seen = byQuant.get(x.q.toLowerCase());
+    if (!seen || x.file.length < seen.file.length) byQuant.set(x.q.toLowerCase(), x);
+  }
+  const quants = [...byQuant.values()].sort((a, b) => a.size - b.size);
   const gb = (n) => n ? ` · ${(n / 2 ** 30).toFixed(1)} GB` : "";
-  const auto = DEFAULT_QUANTS.map((d) => quants.find((x) => x.q.toLowerCase() === d.toLowerCase()))
-    .find(Boolean) || quants[0];
   select.innerHTML = `<option value="">Auto — ${escapeHtml(auto.q)}${gb(auto.size)}</option>` +
     quants.map((x) => `<option value="${escapeHtml(x.q)}">${escapeHtml(x.q)}${gb(x.size)}</option>`).join("");
   select.value = wanted && quants.some((x) => x.q === wanted) ? wanted : "";

@@ -255,9 +255,10 @@ async def model_fit(model: str, runtime: str = "llama"):
     if runtime == "vllm":
         weights_bytes = sum(v for name, v in sizes.items() if name.endswith(".safetensors"))
     else:
-        # the file that will actually be downloaded, not the biggest in the repo
-        chosen = executor_llama._pick_gguf(list(sizes), quant)
-        weights_bytes = sizes.get(chosen, 0) if chosen else 0
+        # the files that will actually be downloaded (every part of a split
+        # model), not the biggest in the repo
+        chosen = executor_llama._pick_gguf(list(sizes), quant) or []
+        weights_bytes = sum(sizes.get(f, 0) for f in chosen)
     weights_mb = weights_bytes / (1024 * 1024)
 
     # heuristic: weights + ~15% headroom should fit in the utilization budget

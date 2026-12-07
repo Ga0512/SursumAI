@@ -9,6 +9,7 @@ import hashlib
 import json
 import os
 import stat
+from pathlib import Path
 
 import pytest
 
@@ -49,20 +50,20 @@ def test_dangerous_or_malformed_model_ids_are_rejected(model):
 
 def test_the_preferred_quant_wins_over_file_order():
     files = ["model-Q8_0.gguf", "model-Q4_K_M.gguf", "model-Q2_K.gguf"]
-    assert ex._pick_gguf(files) == "model-Q4_K_M.gguf"
+    assert ex._pick_gguf(files) == ["model-Q4_K_M.gguf"]
 
 
 def test_quant_preference_is_ordered():
-    assert ex._pick_gguf(["m-Q6_K.gguf", "m-Q5_K_M.gguf"]) == "m-Q5_K_M.gguf"
+    assert ex._pick_gguf(["m-Q6_K.gguf", "m-Q5_K_M.gguf"]) == ["m-Q5_K_M.gguf"]
 
 
 def test_an_unknown_quant_still_gets_picked():
-    assert ex._pick_gguf(["model-IQ3_XXS.gguf"]) == "model-IQ3_XXS.gguf"
+    assert ex._pick_gguf(["model-IQ3_XXS.gguf"]) == ["model-IQ3_XXS.gguf"]
 
 
 def test_the_vision_encoder_is_never_picked_as_the_model():
     files = ["mmproj-F16.gguf", "model-Q4_K_M.gguf"]
-    assert ex._pick_gguf(files) == "model-Q4_K_M.gguf"
+    assert ex._pick_gguf(files) == ["model-Q4_K_M.gguf"]
 
 
 def test_a_repo_with_only_an_mmproj_has_no_model():
@@ -505,13 +506,13 @@ QWEN36 = ["Qwen3.6-27B-Q4_K_S.gguf", "Qwen3.6-27B-Q4_K_M.gguf", "Qwen3.6-27B-UD-
 def test_the_quantization_after_a_colon_picks_that_file():
     assert ex.split_quant("unsloth/Qwen3.6-27B-GGUF:Q4_K_S") == \
         ("unsloth/Qwen3.6-27B-GGUF", "Q4_K_S")
-    assert ex._pick_gguf(QWEN36, "Q4_K_S") == "Qwen3.6-27B-Q4_K_S.gguf"
-    assert ex._pick_gguf(QWEN36, "ud-q4_k_xl") == "Qwen3.6-27B-UD-Q4_K_XL.gguf"
+    assert ex._pick_gguf(QWEN36, "Q4_K_S") == ["Qwen3.6-27B-Q4_K_S.gguf"]
+    assert ex._pick_gguf(QWEN36, "ud-q4_k_xl") == ["Qwen3.6-27B-UD-Q4_K_XL.gguf"]
 
 
 def test_without_a_colon_the_default_is_still_picked():
     assert ex.split_quant("unsloth/Qwen3.6-27B-GGUF") == ("unsloth/Qwen3.6-27B-GGUF", None)
-    assert ex._pick_gguf(QWEN36) == "Qwen3.6-27B-Q4_K_M.gguf"
+    assert ex._pick_gguf(QWEN36) == ["Qwen3.6-27B-Q4_K_M.gguf"]
 
 
 def test_a_prefix_of_a_quantization_does_not_match_another():
@@ -519,9 +520,140 @@ def test_a_prefix_of_a_quantization_does_not_match_another():
     assert ex._pick_gguf(QWEN36, "Q4_K") is None
 
 
-def test_split_files_are_never_picked():
-    """Only the first part would be downloaded, and it does not load alone."""
-    assert ex._pick_gguf(QWEN36, "BF16") is None
+def test_a_split_model_is_picked_with_every_part():
+    """It used to be refused: only the first part would have been downloaded,
+    and it does not load alone. Now all of them are, first one first."""
+    assert ex._pick_gguf(QWEN36, "BF16") == [
+        "BF16/Qwen3.6-27B-BF16-00001-of-00002.gguf", "BF16/Qwen3.6-27B-BF16-00002-of-00002.gguf"]
+
+
+# unsloth/Qwen4-35B-A3B-GGUF as Hugging Face lists it (a part of it). Every
+# model is split in its own folder; the only single files are the MTP heads
+# and the mmproj. Deployed on a Mac as `:Q4_K`, the agent took
+# MTP/mtp-Qwen4-35B-A3B-Q4_K.gguf — the only file it could — and the server
+# died: "unknown model architecture".
+QWEN4 = ["MTP/mtp-Qwen4-35B-A3B-BF16.gguf", "MTP/mtp-Qwen4-35B-A3B-Q4_K.gguf",
+         "MTP/mtp-Qwen4-35B-A3B-Q8_0.gguf",
+         "UD-IQ1_S/Qwen4-35B-A3B-UD-IQ1_S-00001-of-00002.gguf",
+         "UD-IQ1_S/Qwen4-35B-A3B-UD-IQ1_S-00002-of-00002.gguf",
+         "UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf",
+         "UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf",
+         "UD-Q6_K/Qwen4-35B-A3B-UD-Q6_K-00001-of-00002.gguf",
+         "mmproj-BF16.gguf", "mmproj-F16.gguf"]
+QWEN4_Q4 = ["UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf",
+            "UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf"]
+
+
+def test_an_mtp_head_is_never_taken_for_the_model():
+    assert ex._pick_gguf(QWEN4, "Q4_K") is None
+    assert ex._pick_gguf(QWEN4, "Q8_0") is None
+    # each mark alone is enough: the folder, or the name
+    assert ex._pick_gguf(["MTP/m-Q4_K_M.gguf"]) is None
+    assert ex._pick_gguf(["mtp-m-Q4_K_M.gguf"]) is None
+
+
+def test_the_split_model_comes_with_its_parts_in_order():
+    """Listed part 2 first; llama-server has to be given part 1."""
+    assert ex._pick_gguf(QWEN4, "UD-Q4_K_M") == QWEN4_Q4
+    assert ex.gguf_quant(QWEN4_Q4[1]) == "UD-Q4_K_M"
+
+
+def test_without_a_quantization_a_split_repo_gets_the_default():
+    assert ex._pick_gguf(QWEN4) == QWEN4_Q4
+
+
+def test_a_split_model_with_a_part_missing_is_not_offered():
+    """Half a model downloads fine and never loads."""
+    assert ex._pick_gguf(QWEN4, "UD-Q6_K") is None
+
+
+def test_the_refusal_lists_real_models_not_mtp_heads(monkeypatch):
+    _fake_api(QWEN4, monkeypatch)
+    with pytest.raises(ex.TransportError) as e:
+        ex.resolve_model(_spec("unsloth/Qwen4-35B-A3B-GGUF:Q4_K"))
+    assert "it has UD-IQ1_S, UD-Q4_K_M" in str(e.value)
+
+
+def test_a_split_repo_resolves_to_every_part(monkeypatch):
+    _fake_api(QWEN4, monkeypatch)
+    resolved = ex.resolve_model(_spec("unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M"))
+    assert resolved["gguf"] == QWEN4_Q4[0]
+    assert resolved["gguf_parts"] == QWEN4_Q4
+    assert resolved["mmproj"] == "mmproj-BF16.gguf"
+
+
+def _fake_hub(tmp_path, monkeypatch):
+    """hf_hub_download as it behaves with local_dir: the repo's folders are
+    kept under it. Records what was asked for."""
+    asked = []
+
+    def download(repo_id, filename, token, local_dir):
+        asked.append(filename)
+        target = Path(local_dir) / filename
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(b"GGUF" + b"\0" * 8)
+        return str(target)
+
+    monkeypatch.setattr(ex, "MODELS_DIR", tmp_path)
+    monkeypatch.setattr(ex, "hf_hub_download", download)
+    return asked
+
+
+def test_every_part_is_downloaded_next_to_the_first(tmp_path, monkeypatch):
+    asked = _fake_hub(tmp_path, monkeypatch)
+    resolved = {"model": "unsloth/Qwen4-35B-A3B-GGUF", "gguf": QWEN4_Q4[0],
+                "gguf_parts": QWEN4_Q4, "mmproj": "mmproj-BF16.gguf", "vision": True}
+    paths = ex._download_gguf(_spec(), resolved, "d" * 32)
+    assert asked == QWEN4_Q4 + ["mmproj-BF16.gguf"]
+    first = Path(paths["gguf"])
+    assert first.name == QWEN4_Q4[0].split("/")[-1]
+    assert (first.parent / QWEN4_Q4[1].split("/")[-1]).exists(), "part 2 is not next to part 1"
+
+
+def test_parts_already_on_disk_are_not_downloaded_again(tmp_path, monkeypatch):
+    asked = _fake_hub(tmp_path, monkeypatch)
+    resolved = {"model": "o/m", "gguf": QWEN4_Q4[0], "gguf_parts": QWEN4_Q4,
+                "mmproj": None, "vision": False}
+    ex._download_gguf(_spec(), resolved, "d" * 32)
+    asked.clear()
+    ex._download_gguf(_spec(), resolved, "d" * 32)
+    assert asked == []
+
+
+@pytest.mark.parametrize("name", ["../escape.gguf", "/etc/escape.gguf", "a/../../escape.gguf"])
+def test_a_file_name_that_leaves_the_model_folder_is_refused(tmp_path, monkeypatch, name):
+    _fake_hub(tmp_path, monkeypatch)
+    resolved = {"model": "o/m", "gguf": name, "gguf_parts": [name], "mmproj": None}
+    with pytest.raises(ex.TransportError, match="unsafe file name"):
+        ex._download_gguf(_spec(), resolved, "d" * 32)
+
+
+def test_the_container_sees_a_split_model_and_the_mmproj_beside_it(monkeypatch):
+    """The model in a subfolder, the mmproj at the root: mounting only the
+    model's folder left the mmproj outside the container."""
+    monkeypatch.setattr(ex, "_gpu_available", lambda: False)
+    root = Path("/srv/llama-models/unsloth--Qwen4-35B-A3B-GGUF")
+    paths = {"gguf": str(root / QWEN4_Q4[0]), "mmproj": str(root / "mmproj-BF16.gguf")}
+    cmd = ex._docker_build_cmd(_spec(), "d" * 32, paths)
+    assert f"{root}:/models:ro" in cmd
+    assert cmd[cmd.index("--model") + 1] == "/models/" + QWEN4_Q4[0]
+    assert cmd[cmd.index("--mmproj") + 1] == "/models/mmproj-BF16.gguf"
+
+
+def test_the_size_check_counts_every_part(monkeypatch):
+    """A 33 GB model is not the 22 GB of its first part."""
+    from fastapi.testclient import TestClient
+
+    from agent import app as agent_app
+
+    sizes = {f: 0 for f in QWEN4}
+    sizes[QWEN4_Q4[0]], sizes[QWEN4_Q4[1]] = 22 * 2**30, 11 * 2**30
+    monkeypatch.setattr(agent_app, "_hf_sizes", lambda repo: sizes)
+    monkeypatch.setattr(agent_app, "_gpu_vram_mb", lambda: (48 * 1024, 47 * 1024))
+    data = TestClient(agent_app.app).get(
+        "/model_fit", params={"model": "unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M"},
+        headers={"X-Agent-Key": agent_app.AGENT_KEY}).json()
+    assert data["weights_mb"] == 33 * 1024
 
 
 @pytest.mark.parametrize("model", ["org/m:Q4_K_S", "org/m:UD-Q4_K_XL", "org/m"])

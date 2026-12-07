@@ -521,6 +521,10 @@ _DEATHS = (
     ("no supported device detected",
      "the runtime could not see your GPU — check that the NVIDIA driver and the "
      "container toolkit are installed"),
+    # seen on a Mac: Qwen4 (`qwen4exp`) on a llama.cpp from before it existed
+    ("unknown model architecture",
+     "the llama.cpp on this machine is older than this model — update SursumAI "
+     "(`sursumai update`) and deploy again"),
 )
 
 

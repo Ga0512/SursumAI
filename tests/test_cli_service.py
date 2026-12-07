@@ -170,12 +170,42 @@ import subprocess  # noqa: E402
 def host(cli, monkeypatch, tmp_path):
     """A machine with no real processes: every outside effect is recorded."""
     calls = []
-    state = {"version": "1.0.30", "kickstart_rc": 0}
+    # launchd, as seen on the Mac: a booted-out job takes a while to go
+    # ("teardown" ticks of the clock). Its process is gone and its port free,
+    # but until launchd is done it still answers `launchctl print` and
+    # refuses a bootstrap — which is how central and agent stayed down.
+    state = {"version": "1.0.30", "kickstart_rc": 0, "teardown": 0, "never_loads": set(),
+             "loaded": {f"com.sursumai.{n}" for n in cli.PORT_INFO}, "dying": {}}
 
     def fake_run(cmd, check=False):
         calls.append(list(cmd))
-        rc = state["kickstart_rc"] if cmd[:2] == ["launchctl", "kickstart"] else 0
-        return subprocess.CompletedProcess(cmd, rc, "", "")
+        # a label (gui/501/com.sursumai.web) or a plist path, on any OS
+        label = Path(cmd[-1]).name.removesuffix(".plist") if cmd[0] == "launchctl" else ""
+        rc, err = 0, ""
+        if cmd[:2] == ["launchctl", "bootout"]:
+            if label in state["loaded"]:
+                state["loaded"].discard(label)
+                if state["teardown"]:
+                    state["dying"][label] = state["teardown"]
+        elif cmd[:2] == ["launchctl", "bootstrap"]:
+            if label in state["dying"] or label in state["loaded"] or label in state["never_loads"]:
+                rc, err = 5, "Bootstrap failed: 5: Input/output error"
+            else:
+                state["loaded"].add(label)
+        elif cmd[:2] == ["launchctl", "print"]:
+            rc = 0 if label in state["loaded"] or label in state["dying"] else 113
+        elif cmd[:2] == ["launchctl", "kickstart"]:
+            rc = state["kickstart_rc"]
+        return subprocess.CompletedProcess(cmd, rc, "", err)
+
+    def tick(seconds):
+        for label in list(state["dying"]):
+            state["dying"][label] -= 1
+            if state["dying"][label] <= 0:
+                del state["dying"][label]
+
+    def down():
+        return [n for n in cli.PORT_INFO if f"com.sursumai.{n}" not in state["loaded"]]
 
     def no_popen(*a, **kw):
         raise AssertionError("started its own copy of a process the service owns")
@@ -183,8 +213,8 @@ def host(cli, monkeypatch, tmp_path):
     monkeypatch.setattr(cli, "_run", fake_run)
     monkeypatch.setattr(cli, "_kill_processes", lambda: calls.append(["pkill"]))
     monkeypatch.setattr(cli.subprocess, "Popen", no_popen)
-    monkeypatch.setattr(cli.time, "sleep", lambda s: None)
-    monkeypatch.setattr(cli, "_down", lambda: [])
+    monkeypatch.setattr(cli.time, "sleep", tick)
+    monkeypatch.setattr(cli, "_down", down)
     monkeypatch.setattr(cli, "_local_version", lambda: state["version"])
     monkeypatch.setattr(cli, "LOG_DIR", tmp_path / "logs")
     monkeypatch.setattr(cli, "RUNNING_VERSION", tmp_path / "logs" / "running-version")
@@ -248,6 +278,65 @@ def test_restart_of_a_stopped_launchd_job_loads_it(cli, host):
     host.state["kickstart_rc"] = 113
     cli._start_processes(restart=True)
     assert len(_sent(host, "launchctl", "bootstrap")) == 3
+
+
+def test_stop_returns_only_once_the_jobs_are_gone(cli, host):
+    """bootout returns while launchd is still tearing the job down; "stopped"
+    has to mean the ports are free, or the next command starts into it."""
+    host.as_mac()
+    host.state["teardown"] = 6
+    cli.cmd_stop(None)
+    assert not host.state["dying"], "stop returned with the processes still going"
+    assert cli._down() == list(cli.PORT_INFO)
+
+
+def test_starting_right_after_a_stop_brings_all_three_back(cli, host):
+    """The Mac: `sursumai stop; …; sursumai` left the central and the agent
+    down. launchd refused to load them while the old ones were going away,
+    and the refusal was ignored. Here the stop is the one an older CLI did
+    (no waiting): the start alone has to cope."""
+    host.as_mac()
+    host.state["teardown"] = 6
+    for name in cli.PORT_INFO:
+        cli._run(["launchctl", "bootout", f"gui/501/com.sursumai.{name}"])
+    cli._start_processes()
+    assert host.state["loaded"] == {f"com.sursumai.{n}" for n in cli.PORT_INFO}
+
+
+def test_restart_right_after_a_stop_brings_all_three_back(cli, host):
+    """The same, through the path the Mac took: the code on disk was newer
+    than the running one, so `sursumai` restarted instead of starting."""
+    host.as_mac()
+    host.state["teardown"] = 6
+    host.state["kickstart_rc"] = 113          # booted-out jobs cannot be kickstarted
+    for name in cli.PORT_INFO:
+        cli._run(["launchctl", "bootout", f"gui/501/com.sursumai.{name}"])
+    cli._start_processes(restart=True)
+    assert host.state["loaded"] == {f"com.sursumai.{n}" for n in cli.PORT_INFO}
+
+
+def test_a_job_launchd_never_takes_is_reported(cli, host, capsys):
+    """Not 90 seconds of waiting for a port nobody is going to open, then
+    "didn't come up": launchd's own reason."""
+    host.as_mac()
+    for name in cli.PORT_INFO:
+        cli._run(["launchctl", "bootout", f"gui/501/com.sursumai.{name}"])
+    host.state["never_loads"] = {"com.sursumai.central"}
+    cli._service_ctl("start")
+    out = capsys.readouterr()
+    assert "com.sursumai.central" in out.out + out.err
+    assert "Input/output error" in out.out + out.err
+
+
+def test_reinstalling_over_a_running_service_waits_for_the_old_jobs(cli, host):
+    """`service install` boots the old job out and loads the new one. While
+    the old one is going, launchd still answers for it — loading then would
+    look done and leave nothing loaded once the teardown finishes."""
+    host.as_mac()
+    host.state["teardown"] = 6
+    cli._service_install()
+    assert not host.state["dying"]
+    assert host.state["loaded"] == {f"com.sursumai.{n}" for n in cli.PORT_INFO}
 
 
 def test_restart_under_systemd(cli, host):

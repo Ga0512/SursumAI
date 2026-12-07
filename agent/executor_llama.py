@@ -62,7 +62,9 @@ MODELS_DIR = Path(__file__).resolve().parent.parent / "llama-models"
 DOWNLOAD_WAIT = float(os.environ.get("SURSUMAI_DOWNLOAD_WAIT", 3600))
 """How long to wait for another deploy that is downloading the same model."""
 BIN_DIR = Path(__file__).resolve().parent.parent / "llama-bin"
-BIN_VERSION = "b10327"  # pinned llama.cpp release (security: no silent upgrade)
+# pinned llama.cpp release (security: no silent upgrade). b12977 is the build
+# of llama.cpp v1.1.1, the first that loads Qwen4 (architecture `qwen4exp`).
+BIN_VERSION = "b12977"
 # The official llama.cpp releases ship no CUDA build for Linux. The
 # PrismML fork (the Bonsai model vendor) publishes pinned CUDA builds for
 # Linux (CUDA 12.4/12.8) that also support the 1-bit Q1_0 GGUF format.
@@ -496,27 +498,75 @@ def split_quant(model: str) -> tuple[str, str | None]:
     return repo, (quant or None)
 
 
+_SPLIT_RE = re.compile(r"-(\d{5})-of-(\d{5})\.gguf$", re.I)
+
+
+def _is_auxiliary(filename: str) -> bool:
+    """GGUF files in a model repo that are not a model on their own: the
+    vision encoder (mmproj) and the multi-token-prediction heads (MTP).
+
+    An MTP head is a small GGUF named like the model, with the same
+    quantization suffixes. Before this was checked, a repo whose real model is
+    split into parts (unsloth/Qwen4-35B-A3B-GGUF) offered only its 1.5 GB MTP
+    heads as quantizations, and the deploy died loading one."""
+    low = filename.lower()
+    folders, name = low.split("/")[:-1], low.rsplit("/", 1)[-1]
+    return "mmproj" in low or "mtp" in folders or name.startswith("mtp-")
+
+
 def gguf_quant(filename: str) -> str | None:
     """The quantization a GGUF file name ends with: `Qwen3.6-27B-UD-Q4_K_XL.gguf`
-    -> "UD-Q4_K_XL". Split files are not picked (see _pick_gguf)."""
-    stem = filename.rsplit("/", 1)[-1][:-len(".gguf")]
+    -> "UD-Q4_K_XL". A part of a split model counts as the model it belongs to:
+    `UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf` -> "UD-Q4_K_M"."""
+    name = filename.rsplit("/", 1)[-1]
+    stem = _SPLIT_RE.sub("", name)
+    if stem == name:
+        stem = name[:-len(".gguf")]
     m = re.search(r"((?:UD-)?(?:I?Q\d[A-Z0-9_]*|BF16|F16|F32))$", stem, re.I)
     return m.group(1) if m else None
 
 
-def _pick_gguf(filenames: list[str], quant: str | None = None) -> str | None:
-    gguFs = [f for f in filenames if f.endswith(".gguf") and "mmproj" not in f.lower()
-             and not re.search(r"-\d{5}-of-\d{5}\.gguf$", f)]
-    if not gguFs:
+def gguf_sets(filenames: list[str]) -> list[list[str]]:
+    """Every loadable model in a repo, as the files it takes, in repo order.
+
+    A single file is `[file]`. A split model is all of its parts in order:
+    llama-server is given the first and finds the others next to it, so every
+    part has to be downloaded into the same folder. Big models are published
+    this way (anything past ~50 GB has to be), and unsloth splits even a
+    33 GB Q4 — refusing split files left those repos with nothing to deploy.
+    A split with a part missing does not load, so it is not offered."""
+    order: list[tuple] = []
+    parts: dict[tuple, dict[int, str]] = {}
+    for f in filenames:
+        if not f.lower().endswith(".gguf") or _is_auxiliary(f):
+            continue
+        m = _SPLIT_RE.search(f)
+        key = ("single", f) if m is None else ("split", f[:m.start()], int(m.group(2)))
+        if key not in parts:
+            order.append(key)
+            parts[key] = {}
+        parts[key][int(m.group(1)) if m else 1] = f
+    sets = []
+    for key in order:
+        total = key[2] if key[0] == "split" else 1
+        if total >= 1 and sorted(parts[key]) == list(range(1, total + 1)):
+            sets.append([parts[key][i] for i in range(1, total + 1)])
+    return sets
+
+
+def _pick_gguf(filenames: list[str], quant: str | None = None) -> list[str] | None:
+    """The files of the model to run (see gguf_sets), or None."""
+    sets = gguf_sets(filenames)
+    if not sets:
         return None
     if quant:
-        chosen = [f for f in gguFs if (gguf_quant(f) or "").lower() == quant.lower()]
-        return sorted(chosen, key=len)[0] if chosen else None
+        chosen = [s for s in sets if (gguf_quant(s[0]) or "").lower() == quant.lower()]
+        return min(chosen, key=lambda s: len(s[0])) if chosen else None
     for q in DEFAULT_QUANTS:
-        for f in gguFs:
-            if q in f:
-                return f
-    return gguFs[0]
+        for s in sets:
+            if q in s[0]:
+                return s
+    return sets[0]
 
 
 def _pick_mmproj(filenames: list[str]) -> str | None:
@@ -537,20 +587,20 @@ def resolve_model(spec: Spec) -> dict:
     except Exception as e:
         raise TransportError(f"could not reach Hugging Face: {e}") from None
     files = [s.rfilename for s in info.siblings]
-    gguf = _pick_gguf(files, quant)
+    parts = _pick_gguf(files, quant)
     mmproj = _pick_mmproj(files)
-    if gguf is None and quant:
-        have = sorted({q for f in files if f.endswith(".gguf") and "mmproj" not in f.lower()
-                       for q in [gguf_quant(f)] if q})
+    if parts is None and quant:
+        have = sorted({q for s in gguf_sets(files) for q in [gguf_quant(s[0])] if q})
         raise TransportError(
             f"'{model}' has no {quant} file" + (f" — it has {', '.join(have)}" if have else ""))
-    if gguf is None:
+    if parts is None:
         raise TransportError(
             f"no GGUF file found in '{model}' — llama runtime needs a GGUF (quantized) repo"
         )
     return {
         "model": model,
-        "gguf": gguf,
+        "gguf": parts[0],          # what llama-server is given
+        "gguf_parts": parts,       # what has to be downloaded, next to each other
         "mmproj": mmproj,
         "vision": mmproj is not None,
         "revision": info.sha,
@@ -622,9 +672,11 @@ def preflight(spec: Spec) -> list[dict]:
     try:
         resolved = resolve_model(spec)
         checks.append({"name": "model", "ok": True, "detail": f"{resolved['model']} found on HF"})
+        n_parts = len(resolved["gguf_parts"])
         checks.append({
             "name": "gguf", "ok": True,
-            "detail": f"{resolved['gguf']}" + (f" + mmproj {resolved['mmproj']} (VLM)" if resolved["vision"] else " (LLM)"),
+            "detail": f"{resolved['gguf']}" + (f" ({n_parts} parts)" if n_parts > 1 else "")
+                      + (f" + mmproj {resolved['mmproj']} (VLM)" if resolved["vision"] else " (LLM)"),
         })
         checks.append({"name": "vision", "ok": True, "detail": "VLM — mmproj detected" if resolved["vision"] else "LLM only"})
     except TransportError as e:
@@ -677,9 +729,12 @@ def _download_gguf(spec: Spec, resolved: dict, deploy_id: str) -> dict[str, str]
     local_dir.mkdir(parents=True, exist_ok=True)
 
     def _fetch(filename: str) -> str:
-        if not filename or not re.fullmatch(r"[A-Za-z0-9._/-]+", filename):
+        if (not filename or not re.fullmatch(r"[A-Za-z0-9._/-]+", filename)
+                or filename.startswith("/") or ".." in filename.split("/")):
             raise TransportError(f"unsafe file name rejected: {filename!r}")
-        target = local_dir / filename.split("/")[-1]
+        # hf_hub_download keeps the repo's folders under local_dir, which is
+        # what puts the parts of a split model next to each other
+        target = local_dir / filename
         if target.exists() and _is_gguf(target):
             _log(deploy_id, f"=== {filename} already downloaded ===")
             return str(target)
@@ -697,7 +752,9 @@ def _download_gguf(spec: Spec, resolved: dict, deploy_id: str) -> dict[str, str]
         return str(target)
 
     with _one_download_at_a_time(local_dir, deploy_id):
-        paths = {"gguf": _fetch(resolved["gguf"])}
+        parts = resolved.get("gguf_parts") or [resolved["gguf"]]
+        fetched = [_fetch(f) for f in parts]
+        paths = {"gguf": fetched[0]}
         if resolved["mmproj"]:
             paths["mmproj"] = _fetch(resolved["mmproj"])
     return paths
@@ -751,7 +808,15 @@ def _gpu_layers(spec: Spec) -> str:
 
 def _docker_build_cmd(spec: Spec, deploy_id: str, paths: dict[str, str]) -> list[str]:
     port = deploy_port(deploy_id, spec)
-    model_dir = Path(paths["gguf"]).parent
+    # the folder holding every file the server reads: a split model lives in
+    # a subfolder of the repo (UD-Q4_K_M/…) and its mmproj at the root, and
+    # mounting only the model's folder left the mmproj outside the container
+    files = [Path(paths["gguf"])] + ([Path(paths["mmproj"])] if paths.get("mmproj") else [])
+    model_dir = Path(os.path.commonpath([str(f.parent) for f in files]))
+
+    def inside(path: str) -> str:
+        return "/models/" + Path(path).relative_to(model_dir).as_posix()
+
     on_gpu = bool(spec.gpus) and _gpu_available()
     cmd = [
         "docker", "run", "-d", "--rm",
@@ -766,7 +831,7 @@ def _docker_build_cmd(spec: Spec, deploy_id: str, paths: dict[str, str]) -> list
         cmd += ["-v", f"{_write_key_file(deploy_id, spec.api_key)}:{CONTAINER_KEY}:ro"]
     cmd += [
         IMAGE_CUDA if on_gpu else IMAGE,
-        "--model", f"/models/{Path(paths['gguf']).name}",
+        "--model", inside(paths["gguf"]),
         "--host", "0.0.0.0",          # inside the container; the -p above is what is published
         "--port", "8080",
         "--ctx-size", str(max(spec.max_model_len, 128)),
@@ -786,7 +851,7 @@ def _docker_build_cmd(spec: Spec, deploy_id: str, paths: dict[str, str]) -> list
     if spec.api_key:
         cmd += ["--api-key-file", CONTAINER_KEY]
     if paths.get("mmproj"):
-        cmd += ["--mmproj", f"/models/{Path(paths['mmproj']).name}"]
+        cmd += ["--mmproj", inside(paths["mmproj"])]
     return cmd
 
 

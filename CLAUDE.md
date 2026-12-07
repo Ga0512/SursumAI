@@ -139,7 +139,9 @@ web/server.py (3000, estático + proxy /api) ──► central/app.py (8001) ─
 - **Olhar antes de baixar** (`agent/runtimes.py`). Pod alugado quase nunca é vazio: costuma trazer PyTorch e às vezes o próprio vLLM. `report()` diz o que existe (vLLM e onde, torch + CUDA, driver, disco livre) e `vllm_command()` prefere nesta ordem: o `vllm` do PATH, o do Python da máquina, e por último o nosso. `install()` só roda **quando o usuário pede** — 8 GB e minutos — e vai para um venv nosso (`~/sursumai/vllm-venv`, versão pinada): `pip install vllm` por cima do torch que o pod pina é como se quebra uma máquina que funcionava. Settings mostra o quadro e oferece o botão só quando há GPU, não há Docker nem vLLM, e há disco.
 - **llama-server (híbrido)** — com NVIDIA (`nvidia-smi`): docker `ghcr.io/ggml-org/llama.cpp:server-cuda`. Sem NVIDIA: binário nativo do release oficial **pinado** (`BIN_VERSION`, sha256 conferido via GitHub API) baixado em `llama-bin/`. Detecta `libcuda` para build CUDA nativa sem Docker. A imagem é a **`:server-cuda`** (a `:server` é só-CPU: com ela o card ficava em 0 MiB) e o comando leva **`-ngl auto`**, nunca um número fixo — `auto` deixa o `--fit` do llama.cpp dividir entre GPU e CPU um modelo maior que a VRAM, e um número fixo desliga isso. `--cache-ram` é limitado a 1/8 da RAM: o padrão de 8 GB é maior que o WSL e o servidor morria por OOM sob tráfego contínuo.
 - GGUF vai para `llama-models/<org>--<model>/`, magic bytes `GGUF` validados. VLM detectado por `mmproj-*.gguf`.
-- Quantização escolhida como `org/nome:Q4_K_S` (o mesmo formato do `-hf` do llama.cpp); sem sufixo, `DEFAULT_QUANTS` decide. O modal lista as quantizações direto da API do Hugging Face e aceita o link do arquivo colado. Arquivos divididos (`-00001-of-0000N`) não são escolhidos. vLLM recusa o sufixo.
+- Quantização escolhida como `org/nome:Q4_K_S` (o mesmo formato do `-hf` do llama.cpp); sem sufixo, `DEFAULT_QUANTS` decide. O modal lista as quantizações direto da API do Hugging Face e aceita o link do arquivo colado. vLLM recusa o sufixo.
+- **GGUF dividido é um modelo só** (`gguf_sets` em `agent/executor_llama.py`, `ggufModels` no `web/app.js`, as duas com a mesma regra). Todas as partes (`-00001-of-0000N`) são baixadas na mesma pasta, porque o `hf_hub_download` com `local_dir` mantém as pastas do repositório, e o `--model` recebe a parte 1: o llama-server acha as outras sozinho. O modal mostra o tamanho somado, e split com parte faltando não é oferecido. Antes as partes eram descartadas, e o `unsloth/Qwen4-35B-A3B-GGUF`, que tem **todo** modelo dividido (até o Q4 de 33 GB), só oferecia as cabeças **MTP** (`MTP/mtp-*.gguf`, 1,5 GB, a predição de múltiplos tokens). Num Mac o deploy pegou uma delas e morreu com `unknown model architecture`. MTP e `mmproj` nunca são modelo: basta a pasta `MTP/` ou o nome `mtp-`. No Docker o mount é a pasta comum ao modelo e ao `mmproj` (modelo em subpasta, `mmproj` na raiz). O "Auto" do modal usa a regra do agent (substring de `DEFAULT_QUANTS` no nome, em ordem do repositório), então `UD-Q4_K_M` conta como Q4_K_M, e o nome mostrado é o que vai ser baixado.
+- **O pin do llama.cpp (`BIN_VERSION`) decide quais arquiteturas sobem.** `b12977` é o build da v1.1.1, a primeira que carrega o Qwen4 (`qwen4exp`); a `b10327` não carregava. Ao subir o pin, confira os assets (`llama-<tag>-bin-<plataforma>`, com `digest` sha256 na API), rode o binário novo e regenere `tests/flags_llama.txt` com o `--help` dele. `unknown model architecture` no log vira a frase "llama.cpp older than this model". As imagens Docker do llama.cpp (`:server`, `:server-cuda`) **não** são pinadas e não são atualizadas depois do primeiro pull, e o CUDA nativo vem do fork PrismML (`prism-b9570`): nesses caminhos um modelo novo pode continuar recusado.
 - `llama-bin/`, `llama-models/`, `sursumai.db*` e `sursumai-logs/` são ignorados pelo git.
 
 ### Tuning (os ajustes opcionais do deploy)
@@ -358,6 +360,18 @@ Os 3 processos **e as portas dos deploys (9000-9099)** escutam em `127.0.0.1`. E
   entram em loop), e `sursumai uninstall` remove o serviço (senão os plists
   apontam para uma instalação apagada, retentada a cada login). O `update` lê o
   `VERSION` instalado em vez de confiar no código de saída do instalador.
+- **`bootout` volta antes de o launchd terminar.** No Mac, `sursumai stop` e
+  logo depois `sursumai` deixaram o central e o agent fora: enquanto o job
+  antigo está sendo desmontado, o launchd ainda responde por ele no `launchctl
+  print` e recusa o `bootstrap` ("Bootstrap failed: 5: Input/output error"), e
+  a recusa era ignorada. Por isso o `stop` só volta quando os jobs sumiram do
+  `print` **e** as portas estão livres (`_launchd_wait_gone`), e o `service
+  install` espera o job antigo sumir antes de carregar o novo. Como "carregado"
+  e "sendo desmontado" são iguais no `print`, só a porta diz que um serviço não
+  está lá: durante a espera de 90 s o `_start_processes` faz `bootstrap` de
+  novo, a cada 5 s, no que ainda não subiu. Um job que o launchd recusa de vez
+  vira aviso com o motivo dele, em vez de um "didn't come up" seco. O teste
+  (`host` em `tests/test_cli_service.py`) modela o desmonte com ticks de relógio.
 - **A última linha do `install.sh` é um `if`, seguido de `exit 0`.** Era
   `[ -d ~/.local/share/applications ] && echo …`: essa pasta é do menu do Linux
   e não existe no Mac, o teste dava falso e, sendo o último comando, todo

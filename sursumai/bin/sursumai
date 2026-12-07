@@ -278,8 +278,19 @@ def _start_processes(restart: bool = False) -> None:
     deadline = time.time() + 90
     if _down():
         print("starting SursumAI…")
+    polls = 0
     while time.time() < deadline and _down():
         time.sleep(0.5)
+        polls += 1
+        if polls % 10 == 0 and _is_mac() and _service_installed():
+            # a job launchd refused because its old copy was still going away
+            # (see _launchd_load) is never retried by launchd: while it is
+            # going, `launchctl print` answers for it exactly as for a loaded
+            # one, so only the port says it is not there. Load it again.
+            domain = f"gui/{os.getuid()}"
+            for name in _down():
+                label = f"{SERVICE_LABEL}.{name}"
+                _run(["launchctl", "bootstrap", domain, str(_launchd_dir() / f"{label}.plist")])
     missing = _down()
     if missing:
         for name in missing:
@@ -479,6 +490,43 @@ def _service_installed() -> bool:
     return any((_systemd_dir() / f"sursumai-{n}.service").exists() for n in PORT_INFO)
 
 
+LAUNCHD_WAIT_POLLS = 40     # half a second apart: twenty seconds
+
+
+def _launchd_loaded(domain: str, label: str) -> bool:
+    return _run(["launchctl", "print", f"{domain}/{label}"]).returncode == 0
+
+
+def _launchd_wait_gone(domain: str, labels: list[str], ports: bool = False) -> bool:
+    """After a bootout: wait until launchd no longer has the jobs (and, when
+    asked, their ports are free).
+
+    Seen on the Mac: `sursumai stop` and then `sursumai` right away left the
+    central and the agent down. bootout returns while launchd is still
+    tearing the job down; in that state it still answers `launchctl print`
+    and refuses a bootstrap ("Bootstrap failed: 5: Input/output error"). The
+    refusal was ignored, the web (already gone) came back, and the other two
+    never did."""
+    for _ in range(LAUNCHD_WAIT_POLLS):
+        if (not any(_launchd_loaded(domain, label) for label in labels)
+                and (not ports or len(_down()) == len(PORT_INFO))):
+            return True
+        time.sleep(0.5)
+    return False
+
+
+def _launchd_load(domain: str, label: str, path: Path) -> str | None:
+    """bootstrap the job. Returns launchd's reason when it would not, or None.
+
+    A refusal for a job launchd still has ("already loaded", or an old copy
+    still going away) is not reported: the first is harmless, and for the
+    second `_start_processes` loads again whatever has not come up."""
+    done = _run(["launchctl", "bootstrap", domain, str(path)])
+    if done.returncode == 0 or _launchd_loaded(domain, label):
+        return None
+    return (done.stderr or done.stdout).strip() or f"exit {done.returncode}"
+
+
 def _service_ctl(action: str) -> None:
     """start, stop or restart the three through the manager that owns them."""
     names = list(PORT_INFO)
@@ -491,16 +539,23 @@ def _service_ctl(action: str) -> None:
                 # bootout unloads the job, so KeepAlive stops applying; the
                 # plist stays, and the next login or `sursumai` loads it again
                 _run(["launchctl", "bootout", f"{domain}/{label}"])
-            elif action == "start":
-                # "already loaded" is an error here and a harmless one: whether
-                # the ports answer is what the caller checks next
-                _run(["launchctl", "bootstrap", domain, str(path)])
             else:
                 # -k kills the running instance first. A job that was stopped
                 # (booted out) is not loaded at all, and kickstart then fails:
                 # load it instead
-                if _run(["launchctl", "kickstart", "-k", f"{domain}/{label}"]).returncode != 0:
-                    _run(["launchctl", "bootstrap", domain, str(path)])
+                if action == "start" or _run(
+                        ["launchctl", "kickstart", "-k", f"{domain}/{label}"]).returncode != 0:
+                    why = _launchd_load(domain, label, path)
+                    if why:
+                        warn(f"launchd did not load {label}: {why}")
+        if action == "stop":
+            # bootout returns before the processes are gone: "stopped" has to
+            # mean unloaded and the ports free, or the next command starts
+            # into the middle of the teardown
+            labels = [f"{SERVICE_LABEL}.{n}" for n in names]
+            if not _launchd_wait_gone(domain, labels, ports=True):
+                warn("still shutting down: "
+                     + (", ".join(n for n in names if n not in _down()) or "launchd jobs"))
         return
     units = [f"sursumai-{n}.service" for n in names]
     _run(["systemctl", "--user", action, *units], check=True)
@@ -531,8 +586,10 @@ def _service_install() -> None:
             # bootout first so a reinstall replaces the running job instead of
             # failing with "service already loaded"
             _run(["launchctl", "bootout", f"{domain}/{label}"])
-            done = _run(["launchctl", "bootstrap", domain, str(path)])
-            if done.returncode != 0:
+            # right after a bootout launchd can still be tearing the old job
+            # down, answers for it, and refuses the new one: wait it out
+            _launchd_wait_gone(domain, [label])
+            if _launchd_load(domain, label, path):
                 # bootstrap/bootout is the modern pair; older macOS only has
                 # load/unload, and this has to work on both
                 _run(["launchctl", "unload", str(path)])

@@ -111,8 +111,9 @@ sandbox.globalThis = sandbox;
 
 const source = fs.readFileSync(SRC, "utf8") + `
 ;globalThis.__harness = {
-  sendPlay, sendChat, loadDeploys, cardHTML, submitAuth,
+  sendPlay, sendChat, loadDeploys, cardHTML, submitAuth, refreshQuants,
   setDetail(v) { detailId = v; },
+  setRuntime(v) { selectedRuntime = v; },
   play: () => document.getElementById("playMessages"),
   chat: () => document.getElementById("chatMessages"),
 };`;
@@ -234,6 +235,41 @@ async function run(label, send, prepare) {
   check("expired session returns to sign in",
     sandbox.localStorage.getItem("sg_token") === null &&
     !byId("login").classList.contains("hidden"), "expired session stayed active");
+
+  /* --- the quantization list of a repo whose models are all split ------- */
+  /* unsloth/Qwen4-35B-A3B-GGUF as Hugging Face lists it (a part of it): every
+     model is two parts in its own folder, and the only single files are the
+     MTP heads and the mmproj. The list offered the MTP heads and nothing else,
+     and deploying one died with "unknown model architecture". */
+  console.log("quantizations:");
+  const GB = 2 ** 30;
+  const qwen4 = [
+    ["MTP/mtp-Qwen4-35B-A3B-Q4_K.gguf", 1.47],
+    // each mark alone is enough: the folder, or the name
+    ["MTP/Qwen4-35B-A3B-Q8_0.gguf", 1.87], ["mtp-Qwen4-35B-A3B-Q5_K.gguf", 1.57],
+    ["UD-IQ1_S/Qwen4-35B-A3B-UD-IQ1_S-00001-of-00002.gguf", 9.08],
+    ["UD-IQ1_S/Qwen4-35B-A3B-UD-IQ1_S-00002-of-00002.gguf", 10.73],
+    ["UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf", 10.73],
+    ["UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf", 22.04],
+    ["UD-Q6_K/Qwen4-35B-A3B-UD-Q6_K-00001-of-00002.gguf", 27.18],     // part 2 missing
+    ["mmproj-BF16.gguf", 0.84],
+  ].map(([rfilename, gb]) => ({ rfilename, size: Math.round(gb * GB) }));
+  H.setRuntime("llama");
+  byId("f_model").value = "unsloth/Qwen4-35B-A3B-GGUF";
+  sandbox.fetch = async () => ({ ok: true, json: async () => ({ siblings: qwen4 }) });
+  await H.refreshQuants();
+  const options = byId("f_quant").innerHTML;
+  check("split models are offered",
+    options.includes('value="UD-Q4_K_M"') && options.includes('value="UD-IQ1_S"'), options);
+  check("a split model is offered at the size of all its parts",
+    options.includes("UD-Q4_K_M · 32.8 GB") && options.includes("UD-IQ1_S · 19.8 GB"), options);
+  check("the MTP heads and the vision encoder are not offered as models",
+    !/value="Q4_K"|value="Q8_0"|value="Q5_K"|BF16/.test(options), options);
+  check("a split model with a part missing is not offered", !options.includes("UD-Q6_K"), options);
+  check("Auto names what the agent will pick (UD-Q4_K_M, not the smallest)",
+    options.includes("Auto — UD-Q4_K_M · 32.8 GB"), options);
+  check("the quantization row is shown",
+    !byId("quant_row").classList.contains("hidden"), "row hidden");
 
   if (failures.length) {
     console.error("\nFAILED");
