@@ -100,7 +100,7 @@ def _fake_api(files, monkeypatch):
         def __init__(self, token=None):
             pass
 
-        def model_info(self, model):
+        def model_info(self, model, **kw):
             return _FakeInfo(files)
 
     monkeypatch.setattr(ex, "HfApi", _Api)
@@ -136,7 +136,7 @@ def test_a_missing_repo_says_so_plainly(monkeypatch):
         def __init__(self, token=None):
             pass
 
-        def model_info(self, model):
+        def model_info(self, model, **kw):
             raise missing
 
     monkeypatch.setattr(ex, "HfApi", _Api)
@@ -149,7 +149,7 @@ def test_an_unreachable_hub_is_reported_separately(monkeypatch):
         def __init__(self, token=None):
             pass
 
-        def model_info(self, model):
+        def model_info(self, model, **kw):
             raise OSError("network down")
 
     monkeypatch.setattr(ex, "HfApi", _Api)
@@ -620,6 +620,116 @@ def test_parts_already_on_disk_are_not_downloaded_again(tmp_path, monkeypatch):
     assert asked == []
 
 
+def test_a_long_download_keeps_the_log_moving(tmp_path, monkeypatch):
+    """The Mac: Qwen4 UD-Q4_K_M part 1 is 22 GB, hf_hub_download writes
+    nothing to the deploy log, and the central gives up on a log that stops
+    moving for 15 minutes — "did not start in time", mid-download. The
+    download is played slowly here, into the partial file where
+    huggingface_hub keeps it, and has to be narrated while it runs."""
+    import threading
+    import time as real_time
+
+    monkeypatch.setattr(ex, "MODELS_DIR", tmp_path / "models")
+    monkeypatch.setattr(ex, "LOGS_DIR", tmp_path / "logs")
+    (tmp_path / "logs").mkdir()
+    monkeypatch.setattr(ex, "PROGRESS_EVERY", 0.05)
+    deploy_id = "d" * 32
+    log_sizes = []
+
+    def slow_download(repo_id, filename, token, local_dir):
+        partial = Path(local_dir) / ".cache" / "huggingface" / "download" / (filename + ".incomplete")
+        partial.parent.mkdir(parents=True, exist_ok=True)
+        with open(partial, "wb") as f:
+            f.write(b"GGUF")
+            for _ in range(6):
+                f.write(b"\0" * 1024 * 1024)
+                f.flush()
+                real_time.sleep(0.1)
+                log_sizes.append(ex._log_file(deploy_id).stat().st_size
+                                 if ex._log_file(deploy_id).exists() else 0)
+        target = Path(local_dir) / filename
+        partial.replace(target)
+        return str(target)
+
+    monkeypatch.setattr(ex, "hf_hub_download", slow_download)
+    resolved = {"model": "o/m", "gguf": "m-Q4_K_M.gguf", "gguf_parts": ["m-Q4_K_M.gguf"],
+                "sizes": {"m-Q4_K_M.gguf": 6 * 1024 * 1024}, "mmproj": None}
+    ex._download_gguf(_spec(), resolved, deploy_id)
+
+    assert len(set(log_sizes)) >= 3, f"the log did not move during the download: {log_sizes}"
+    progress = [l for l in ex._log_file(deploy_id).read_text().splitlines()
+                if l.strip().startswith("m-Q4_K_M.gguf:")]
+    assert progress and all(l.strip().endswith(" of 6 MB") for l in progress), progress
+    done = [int(l.split(": ")[1].split(" MB")[0]) for l in progress]
+    assert done == sorted(done) and done[-1] >= 3, done
+    # the reporter stops with the download: nothing more after it returns
+    size = ex._log_file(deploy_id).stat().st_size
+    real_time.sleep(0.2)
+    assert ex._log_file(deploy_id).stat().st_size == size
+    assert not any(t.name != "MainThread" and t.is_alive() and "report" in t.name
+                   for t in threading.enumerate())
+
+
+def test_the_sizes_come_from_the_hub(monkeypatch):
+    """Hugging Face only sends sizes when asked (files_metadata), and without
+    them the progress has no "of 22.0 GB"."""
+    class _Sized:
+        def __init__(self, name, size):
+            self.rfilename, self.size = name, size
+
+    class _Api:
+        def __init__(self, token=None):
+            pass
+
+        def model_info(self, model, files_metadata=False):
+            size = 22 * 2**30 if files_metadata else None
+            return type("I", (), {"sha": "x", "siblings": [_Sized(f, size) for f in QWEN4]})()
+
+    monkeypatch.setattr(ex, "HfApi", _Api)
+    resolved = ex.resolve_model(_spec("unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M"))
+    assert resolved["sizes"][QWEN4_Q4[0]] == 22 * 2**30
+
+
+def test_a_long_download_keeps_its_lock_fresh(tmp_path, monkeypatch):
+    """A waiter takes a lock older than DOWNLOAD_WAIT for a crash's leftover;
+    a download longer than that must keep saying it is alive."""
+    import time as real_time
+
+    monkeypatch.setattr(ex, "MODELS_DIR", tmp_path / "models")
+    monkeypatch.setattr(ex, "LOGS_DIR", tmp_path / "logs")
+    (tmp_path / "logs").mkdir()
+    monkeypatch.setattr(ex, "PROGRESS_EVERY", 0.05)
+    seen = []
+
+    def download(repo_id, filename, token, local_dir):
+        lock = Path(local_dir) / ".downloading"
+        os.utime(lock, (1, 1))                    # as if taken long ago
+        real_time.sleep(0.3)
+        seen.append(lock.stat().st_mtime)
+        target = Path(local_dir) / filename
+        target.write_bytes(b"GGUF")
+        return str(target)
+
+    monkeypatch.setattr(ex, "hf_hub_download", download)
+    resolved = {"model": "o/m", "gguf": "m.gguf", "gguf_parts": ["m.gguf"], "mmproj": None}
+    ex._download_gguf(_spec(), resolved, "d" * 32)
+    assert seen[0] > real_time.time() - 60
+
+
+def test_waiting_for_another_download_is_not_silence(tmp_path, monkeypatch):
+    """The waiter's log has to move too, or the central fails it as stalled."""
+    monkeypatch.setattr(ex, "LOGS_DIR", tmp_path / "logs")
+    (tmp_path / "logs").mkdir()
+    monkeypatch.setattr(ex, "DOWNLOAD_WAIT", 200)
+    monkeypatch.setattr(ex.time, "sleep", lambda s: None)
+    (tmp_path / ".downloading").write_text("")       # someone else is downloading
+    with pytest.raises(ex.TransportError, match="too long"):
+        with ex._one_download_at_a_time(tmp_path, "d" * 32):
+            pass
+    text = ex._log_file("d" * 32).read_text()
+    assert text.count("still waiting for the other download") >= 3
+
+
 @pytest.mark.parametrize("name", ["../escape.gguf", "/etc/escape.gguf", "a/../../escape.gguf"])
 def test_a_file_name_that_leaves_the_model_folder_is_refused(tmp_path, monkeypatch, name):
     _fake_hub(tmp_path, monkeypatch)
@@ -761,11 +871,204 @@ def test_the_second_deploy_waits_instead_of_loading_half_a_file(tmp_path, monkey
 
 
 def test_a_lock_left_by_a_crash_does_not_block_forever(tmp_path, monkeypatch):
-    monkeypatch.setattr(ex, "DOWNLOAD_WAIT", 0)
     monkeypatch.setattr(ex.time, "sleep", lambda s: None)
     (tmp_path / ".downloading").write_text("")       # nobody is downloading
+    os.utime(tmp_path / ".downloading", (1, 1))
 
     with ex._one_download_at_a_time(tmp_path, "d" * 32):
         pass
 
     assert not (tmp_path / ".downloading").exists()
+
+
+def test_a_lock_an_agent_restart_left_is_taken_in_minutes_not_an_hour(tmp_path, monkeypatch):
+    """The Mac: a Qwen4 deploy deleted mid-download, the agent restarted to
+    kill the download, and its lock stayed. The old rule took a lock as
+    abandoned only after an hour; a running download now touches it every
+    PROGRESS_EVERY, so a few minutes of no touching says nobody is there."""
+    monkeypatch.setattr(ex, "LOGS_DIR", tmp_path / "logs")
+    (tmp_path / "logs").mkdir()
+    lock = tmp_path / ".downloading"
+    lock.write_text("")
+    old = ex.time.time() - 10 * 60                     # killed ten minutes ago
+    os.utime(lock, (old, old))
+    sleeps = []
+    monkeypatch.setattr(ex.time, "sleep", sleeps.append)
+
+    with ex._one_download_at_a_time(tmp_path, "d" * 32):
+        pass
+    assert sleeps == [], "waited for a download that nobody is running"
+
+
+def test_a_lock_being_touched_is_never_taken(tmp_path, monkeypatch):
+    """The other side: a live download, however long, keeps its lock."""
+    monkeypatch.setattr(ex, "LOGS_DIR", tmp_path / "logs")
+    (tmp_path / "logs").mkdir()
+    monkeypatch.setattr(ex, "DOWNLOAD_WAIT", 60)
+    lock = tmp_path / ".downloading"
+    lock.write_text("")
+    monkeypatch.setattr(ex.time, "sleep", lambda s: os.utime(lock))   # the holder's heartbeat
+    with pytest.raises(ex.TransportError, match="too long"):
+        with ex._one_download_at_a_time(tmp_path, "d" * 32):
+            pass
+    assert lock.exists()
+
+
+# ---- a deploy stopped while it downloads never starts ----
+
+def _start_without_running(monkeypatch, tmp_path, download):
+    """start() with everything after the download recorded instead of run."""
+    launched = []
+    monkeypatch.setattr(ex, "LOGS_DIR", tmp_path / "logs")
+    monkeypatch.setattr(ex, "resolve_model", lambda spec: {
+        "model": "o/m", "gguf": "m.gguf", "gguf_parts": ["m.gguf"], "mmproj": None,
+        "vision": False})
+    monkeypatch.setattr(ex, "_download_gguf", download)
+    monkeypatch.setattr(ex, "_runtime_strategy", lambda: "cpu")
+    monkeypatch.setattr(ex, "_gpu_available", lambda: False)
+    monkeypatch.setattr(ex, "_ensure_binary", lambda: "llama-server")
+    monkeypatch.setattr(ex, "_binary_stop", lambda deploy_id: None)
+    monkeypatch.setattr(ex, "_docker_stop", lambda deploy_id: None)
+
+    class _Launched(Exception):
+        pass
+
+    def popen(cmd, **kw):
+        launched.append(cmd)
+        raise _Launched()
+
+    monkeypatch.setattr(ex.subprocess, "Popen", popen)
+    return launched, _Launched
+
+
+def test_a_deploy_deleted_while_downloading_launches_nothing(tmp_path, monkeypatch):
+    """The Mac: Qwen4 deleted mid-download. The download thread cannot be
+    interrupted; when it finished, start() launched a server for a deploy
+    that no longer existed, holding the port and 33 GB of memory."""
+    deploy_id = "d" * 32
+
+    def download(spec, resolved, did):
+        ex.stop(did)                       # the user deletes it meanwhile
+        return {"gguf": "/m/m.gguf"}
+
+    launched, _ = _start_without_running(monkeypatch, tmp_path, download)
+    with pytest.raises(ex.TransportError, match="stopped while downloading"):
+        ex.start(_spec(), deploy_id)
+    assert launched == []
+    assert "not starting it" in ex._log_file(deploy_id).read_text()
+
+
+def test_a_deploy_that_was_not_deleted_still_starts(tmp_path, monkeypatch):
+    launched, started = _start_without_running(
+        monkeypatch, tmp_path, lambda spec, resolved, did: {"gguf": "/m/m.gguf"})
+    with pytest.raises(started):
+        ex.start(_spec(), "d" * 32)
+    assert len(launched) == 1
+
+
+def test_a_redeploy_mid_download_starts_only_the_new_one(tmp_path, monkeypatch):
+    """A redeploy stops first: the older start, still downloading, gives way."""
+    import threading
+
+    deploy_id = "d" * 32
+    release, downloading = threading.Event(), threading.Event()
+    calls = []
+
+    def download(spec, resolved, did):
+        calls.append(did)
+        if len(calls) == 1:                # the first start: a long download
+            downloading.set()
+            release.wait(5)
+        return {"gguf": "/m/m.gguf"}
+
+    launched, started = _start_without_running(monkeypatch, tmp_path, download)
+    outcome = {}
+
+    def first():
+        try:
+            ex.start(_spec(), deploy_id)
+        except Exception as e:  # noqa: BLE001
+            outcome["first"] = e
+
+    t = threading.Thread(target=first)
+    t.start()
+    downloading.wait(5)
+    ex.stop(deploy_id)                     # the redeploy, as agent/app.py does it
+    with pytest.raises(started):
+        ex.start(_spec(), deploy_id)       # the new start launches
+    release.set()
+    t.join(5)
+    assert isinstance(outcome["first"], ex.TransportError)
+    assert len(launched) == 1
+
+
+def test_starting_a_deploy_again_launches_it_again(tmp_path, monkeypatch):
+    """A start that finished leaves its claim behind; the next start of the
+    same deploy has to take it over, not be refused as stopped."""
+    launched, started = _start_without_running(
+        monkeypatch, tmp_path, lambda spec, resolved, did: {"gguf": "/m/m.gguf"})
+    for _ in range(2):
+        with pytest.raises(started):
+            ex.start(_spec(), "d" * 32)
+    assert len(launched) == 2
+
+
+def test_progress_never_says_more_than_the_file(tmp_path, monkeypatch):
+    """A partial file of another part, left by an earlier attempt, sits in the
+    same folder and is counted with this one."""
+    import time as real_time
+
+    monkeypatch.setattr(ex, "MODELS_DIR", tmp_path / "models")
+    monkeypatch.setattr(ex, "LOGS_DIR", tmp_path / "logs")
+    monkeypatch.setattr(ex, "PROGRESS_EVERY", 0.05)
+    deploy_id = "d" * 32
+    cache = tmp_path / "models" / "o--m" / ".cache" / "huggingface" / "download"
+    cache.mkdir(parents=True)
+    (cache / "other-part.etag.incomplete").write_bytes(b"\0" * 8 * 1024 * 1024)
+
+    def download(repo_id, filename, token, local_dir):
+        real_time.sleep(0.3)
+        target = Path(local_dir) / filename
+        target.write_bytes(b"GGUF" + b"\0" * (2 * 1024 * 1024 - 4))
+        return str(target)
+
+    monkeypatch.setattr(ex, "hf_hub_download", download)
+    resolved = {"model": "o/m", "gguf": "m.gguf", "gguf_parts": ["m.gguf"],
+                "sizes": {"m.gguf": 2 * 1024 * 1024}, "mmproj": None}
+    ex._download_gguf(_spec(), resolved, deploy_id)
+    progress = [l.strip() for l in ex._log_file(deploy_id).read_text().splitlines()
+                if l.strip().startswith("m.gguf:")]
+    assert progress and all(l == "m.gguf: 2 MB of 2 MB" for l in progress), progress
+
+
+def test_a_resumed_download_counts_what_was_already_there(tmp_path, monkeypatch):
+    """The hub continues a partial file; "0 MB" for a download half done
+    would read as one that started over."""
+    import time as real_time
+
+    monkeypatch.setattr(ex, "MODELS_DIR", tmp_path / "models")
+    monkeypatch.setattr(ex, "LOGS_DIR", tmp_path / "logs")
+    monkeypatch.setattr(ex, "PROGRESS_EVERY", 0.05)
+    deploy_id = "d" * 32
+    local = tmp_path / "models" / "o--m"
+    partial = local / ".cache" / "huggingface" / "download" / "abc.etag.incomplete"
+    partial.parent.mkdir(parents=True)
+    partial.write_bytes(b"GGUF" + b"\0" * (4 * 1024 * 1024 - 4))   # 4 MB from before
+
+    def resume(repo_id, filename, token, local_dir):
+        with open(partial, "ab") as f:
+            for _ in range(4):
+                f.write(b"\0" * 512 * 1024)
+                f.flush()
+                real_time.sleep(0.1)
+        target = Path(local_dir) / filename
+        partial.replace(target)
+        return str(target)
+
+    monkeypatch.setattr(ex, "hf_hub_download", resume)
+    resolved = {"model": "o/m", "gguf": "m.gguf", "gguf_parts": ["m.gguf"],
+                "sizes": {"m.gguf": 6 * 1024 * 1024}, "mmproj": None}
+    ex._download_gguf(_spec(), resolved, deploy_id)
+    progress = [l.strip() for l in ex._log_file(deploy_id).read_text().splitlines()
+                if l.strip().startswith("m.gguf:")]
+    assert progress and int(progress[0].split(": ")[1].split(" MB")[0]) >= 4, progress

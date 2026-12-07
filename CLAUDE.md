@@ -501,6 +501,30 @@ Os 3 processos **e as portas dos deploys (9000-9099)** escutam em `127.0.0.1`. E
   `MAX_PROVISION` (4 h); o sinal de vida é `(stage, log_bytes)` do status do
   agent. Baixar 4 GiB numa conexão doméstica levou 27 min e o timeout fixo de
   30 min reprovava o deploy com o log escrevendo progresso.
+  **Quem não escreve nada é reprovado**: o download de GGUF (`hf_hub_download`)
+  não escrevia no log do deploy, e a parte 1 de 22 GB do Qwen4 foi dada como
+  "did not start in time" no meio do download, num Mac, com o download
+  seguindo sem ninguém ver (a central não para o agent ao desistir). Agora
+  `_download_progress` escreve `nome: 12.3 GB of 22.0 GB` a cada
+  `SURSUMAI_PROGRESS_EVERY` (15 s), contando os bytes sob a pasta do modelo
+  (independe de onde o `huggingface_hub` guarda o `.incomplete`; o tamanho vem
+  do `files_metadata` do `model_info`), e quem espera o download de outro
+  deploy escreve uma linha por minuto. O mesmo informe renova o `mtime` da trava
+  `.downloading`, e é assim que quem espera distingue um download vivo de um
+  que um restart do agent matou: trava sem toque há `_lock_stale_after()`
+  (2 min) não é de ninguém. A regra antiga era 1 h, e um download vivo mais
+  longo que isso tinha a trava tomada. Qualquer espera nova no agent precisa
+  escrever no log. O download retomado conta o que já estava no `.cache` do
+  hub, e o número nunca passa do tamanho do arquivo. Na prática o hub baixa
+  por blocos (xet) e grava o parcial em saltos de ~64 MB, então o número fica
+  em 0 nos primeiros segundos e um download interrompido quase não retoma nada.
+- **Apagar um deploy durante o download não sobe servidor nenhum.** A thread do
+  download não pode ser interrompida, e ao terminar o `start()` subia o
+  `llama-server` de um deploy que não existia mais: porta e memória presas sem
+  ninguém saber (Qwen4 de 33 GB, apagado no meio do download num Mac).
+  `_STARTS` guarda qual `start()` é dono de cada deploy; o `stop()` tira, e um
+  start que perdeu o deploy não lança nada. Como o redeploy para antes de
+  subir, um start antigo ainda baixando cede a vez ao novo.
 - **Runtime que morre explica o porquê.** `_DEATHS` + `_why_it_died()` em `central/app.py` leem o log do deploy e devolvem uma frase com o próximo passo ("this model was not published quantized that way — set Quantization back to None"). Cada padrão veio de uma falha real numa GPU; não adivinhe, acrescente quando vir outra. Case o texto do **erro**, não o nome da opção: `trust_remote_code` aparece no dump de configuração do vLLM mesmo quando está ligado, e a mensagem mandava ligar o que já estava. O traceback continua em Logs.
 - **UI sem enchimento.** Card saudável não mostra o checklist do preflight (fica no Details); métrica que o runtime não exporta (llama: requests, TTFT, KV, latência, token/s) não vira quadrado com "—", some; o reasoning do modelo fica recolhido num `<details>`; markdown básico é renderizado com o HTML escapado antes (`renderMarkdown`). O card do pool mostra o estado real (verde só com todos os membros rodando, vermelho com menos de 2) e o modal de pool pré-seleciona do menor para o maior modelo (`paramsOf` pelo nome) — a ordem é a configuração do router.
 - O proxy de chat (`POST /deploys/{id}/chat`) aceita `messages: list[dict]` genérico, para o playground mandar `image_url` (data URL base64) em modelos de visão. O botão "Image" só habilita se o preflight trouxe `vision.ok`.

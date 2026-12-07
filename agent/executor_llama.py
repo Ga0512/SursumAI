@@ -11,6 +11,7 @@ import signal
 import subprocess
 import sys
 import tarfile
+import threading
 import time
 import urllib.request
 import zipfile
@@ -59,8 +60,14 @@ CONTAINER_KEY = "/run/sursumai/api.key"  # where the key file is mounted
 LOGS_DIR = Path(__file__).resolve().parent.parent / "sursumai-logs"
 MODELS_DIR = Path(__file__).resolve().parent.parent / "llama-models"
 
-DOWNLOAD_WAIT = float(os.environ.get("SURSUMAI_DOWNLOAD_WAIT", 3600))
-"""How long to wait for another deploy that is downloading the same model."""
+DOWNLOAD_WAIT = float(os.environ.get("SURSUMAI_DOWNLOAD_WAIT", 4 * 3600))
+"""How long to wait for another deploy that is downloading the same model
+(while that download is alive: the central's own ceiling, MAX_PROVISION)."""
+
+
+def _lock_stale_after() -> float:
+    """A download lock not touched for this long belongs to nobody."""
+    return max(8 * PROGRESS_EVERY, 120.0)
 BIN_DIR = Path(__file__).resolve().parent.parent / "llama-bin"
 # pinned llama.cpp release (security: no silent upgrade). b12977 is the build
 # of llama.cpp v1.1.1, the first that loads Qwen4 (architecture `qwen4exp`).
@@ -581,7 +588,8 @@ def resolve_model(spec: Spec) -> dict:
     model, quant = split_quant(_validate_model_id(spec.model))
     api = HfApi(token=spec.hf_token or None)
     try:
-        info = api.model_info(model)
+        # files_metadata: the sizes, so the download can say "of 22.0 GB"
+        info = api.model_info(model, files_metadata=True)
     except RepositoryNotFoundError:
         raise TransportError(f"model '{model}' not found on Hugging Face")
     except Exception as e:
@@ -601,6 +609,7 @@ def resolve_model(spec: Spec) -> dict:
         "model": model,
         "gguf": parts[0],          # what llama-server is given
         "gguf_parts": parts,       # what has to be downloaded, next to each other
+        "sizes": {s.rfilename: getattr(s, "size", None) for s in info.siblings},
         "mmproj": mmproj,
         "vision": mmproj is not None,
         "revision": info.sha,
@@ -706,13 +715,22 @@ def _one_download_at_a_time(local_dir: Path, deploy_id: str):
         except FileExistsError:
             if waited == 0:
                 _log(deploy_id, "=== waiting for another deploy to finish downloading ===")
+            elif waited % 60 == 0:
+                # the central gives up on a deploy whose log stops moving; a
+                # waiter has nothing of its own to say, so it says that
+                _log(deploy_id, "    still waiting for the other download")
             if waited > DOWNLOAD_WAIT:
                 raise TransportError(
                     "another deploy has been downloading this model for too long") from None
-            # a crash leaves the file behind; an old one is not a running download
-            if time.time() - lock.stat().st_mtime > DOWNLOAD_WAIT:
-                lock.unlink(missing_ok=True)
-                continue
+            # a crash or an agent restart leaves the file behind. A running
+            # download touches it every PROGRESS_EVERY (_download_progress),
+            # so one that has not moved for a few of those is nobody's — the
+            # old rule (an hour) left a deploy waiting an hour for a download
+            # an agent restart had killed
+            with contextlib.suppress(FileNotFoundError):
+                if time.time() - lock.stat().st_mtime > _lock_stale_after():
+                    lock.unlink(missing_ok=True)
+                    continue
             time.sleep(5)
             waited += 5
     try:
@@ -721,12 +739,79 @@ def _one_download_at_a_time(local_dir: Path, deploy_id: str):
         lock.unlink(missing_ok=True)
 
 
+PROGRESS_EVERY = float(os.environ.get("SURSUMAI_PROGRESS_EVERY", 15))
+"""Seconds between progress lines in the deploy log while a GGUF downloads."""
+
+
+def _dir_bytes(folder: Path, partials: bool = True) -> int:
+    """Bytes under the folder. partials=False leaves out huggingface_hub's
+    own folder (.cache), where the file being downloaded is kept."""
+    total = 0
+    for base, dirs, files in os.walk(folder):
+        if not partials:
+            dirs[:] = [d for d in dirs if d != ".cache"]
+        for name in files:
+            try:
+                total += os.stat(os.path.join(base, name)).st_size
+            except OSError:
+                pass        # moved from .incomplete to its place in between
+    return total
+
+
+@contextlib.contextmanager
+def _download_progress(deploy_id: str, local_dir: Path, filename: str, total: int | None):
+    """Write how far a download has got into the deploy log, while it runs.
+
+    hf_hub_download writes nothing there, and the central gives up on a deploy
+    whose log stops moving for 15 minutes (STALL_TIMEOUT). The first part of
+    Qwen4-35B-A3B UD-Q4_K_M is 22 GB: on a Mac it was failed as "did not start
+    in time" in the middle of the download — which went on, unseen. Counted as
+    bytes under the model folder, so it does not depend on where
+    huggingface_hub keeps the partial file. A download that resumes (the hub
+    continues a partial file) counts what was already there: the start leaves
+    the partial files out.
+
+    It also touches the download lock, which is how a waiter tells a running
+    download from one an agent restart left behind (_lock_stale_after)."""
+    stop = threading.Event()
+    start = _dir_bytes(local_dir, partials=False)
+    name = filename.rsplit("/", 1)[-1]
+
+    def human(n: int) -> str:
+        return f"{n / 2**30:.1f} GB" if n >= 2**30 else f"{n / 2**20:.0f} MB"
+
+    of = f" of {human(total)}" if total else ""
+
+    def report():
+        done = 0
+        while not stop.wait(PROGRESS_EVERY):
+            # never backwards: a walk that lands while the partial file is
+            # being moved into place sees it in neither folder
+            done = max(done, _dir_bytes(local_dir) - start)
+            if total:
+                # partial files of other parts, left by an earlier attempt,
+                # are counted too: never say more than the file is
+                done = min(done, total)
+            _log(deploy_id, f"    {name}: {human(done)}{of}")
+            with contextlib.suppress(OSError):
+                os.utime(local_dir / ".downloading")
+
+    thread = threading.Thread(target=report, daemon=True)
+    thread.start()
+    try:
+        yield
+    finally:
+        stop.set()
+        thread.join(timeout=5)
+
+
 def _download_gguf(spec: Spec, resolved: dict, deploy_id: str) -> dict[str, str]:
     """Download GGUF (+ mmproj) into a per-model dir, verifying GGUF magic bytes."""
     model = resolved["model"]
     safe_repo = model.replace("/", "--")
     local_dir = MODELS_DIR / safe_repo
     local_dir.mkdir(parents=True, exist_ok=True)
+    sizes = resolved.get("sizes") or {}
 
     def _fetch(filename: str) -> str:
         if (not filename or not re.fullmatch(r"[A-Za-z0-9._/-]+", filename)
@@ -740,10 +825,11 @@ def _download_gguf(spec: Spec, resolved: dict, deploy_id: str) -> dict[str, str]
             return str(target)
         _log(deploy_id, f"=== downloading {model}/{filename} ===")
         try:
-            path = hf_hub_download(
-                repo_id=model, filename=filename,
-                token=spec.hf_token or None, local_dir=str(local_dir),
-            )
+            with _download_progress(deploy_id, local_dir, filename, sizes.get(filename)):
+                path = hf_hub_download(
+                    repo_id=model, filename=filename,
+                    token=spec.hf_token or None, local_dir=str(local_dir),
+                )
         except Exception as e:
             raise TransportError(f"download failed for {filename}: {e}") from None
         target = Path(path)
@@ -894,11 +980,34 @@ def _binary_env(exe: str, spec: Spec | None = None) -> dict[str, str]:
 
 # ---- lifecycle ----
 
+# The start that currently owns each deploy. A download runs in a thread
+# nothing can interrupt, so deleting the deploy (stop) left it going, and when
+# it finished the start went on to launch a server for a deploy that no
+# longer existed: seen on a Mac with a 33 GB Qwen4, deleted mid-download —
+# the orphan would have held the port and the memory with nothing knowing.
+# stop() takes the deploy away from its start, and a start that no longer
+# owns its deploy launches nothing. A redeploy stops first, so an older start
+# still downloading gives way to the new one.
+_STARTS: dict[str, object] = {}
+_STARTS_LOCK = threading.Lock()
+
+
+def _still_wanted(deploy_id: str, token: object) -> bool:
+    with _STARTS_LOCK:
+        return _STARTS.get(deploy_id) is token
+
+
 def start(spec: Spec, deploy_id: str) -> str:
+    token = object()
+    with _STARTS_LOCK:
+        _STARTS[deploy_id] = token
     log_path = _log_file(deploy_id)
     resolved = resolve_model(spec)
     _log(deploy_id, f"=== model: {resolved['model']} ({'VLM' if resolved['vision'] else 'LLM'}) ===")
     paths = _download_gguf(spec, resolved, deploy_id)
+    if not _still_wanted(deploy_id, token):
+        _log(deploy_id, "=== deploy was stopped while downloading — not starting it ===")
+        raise TransportError("deploy was stopped while downloading")
 
     if _runtime_strategy() == "docker":
         _docker_info()
@@ -982,6 +1091,8 @@ def _friendly_stage(marker: str) -> str:
 
 
 def stop(deploy_id: str) -> None:
+    with _STARTS_LOCK:
+        _STARTS.pop(deploy_id, None)
     _remove_key_file(deploy_id)
     _binary_stop(deploy_id)
     _docker_stop(deploy_id)
