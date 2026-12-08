@@ -1539,9 +1539,10 @@ body { background: #fff; }
 h1, h2, h3, .plan-price b, .number b, .stats-strip b, .mock-speed b {
   font-family: var(--display);
 }
-.hero h1 { font-size: clamp(2.6rem, 6.2vw, 4.6rem); font-weight: 800; letter-spacing: -0.045em;
-  line-height: 1.04; }
-.hl { background: #e6e4ff; border-radius: 0.28em; padding: 0 0.16em; box-decoration-break: clone;
+.hero h1 { font-size: clamp(2.1rem, 4.6vw, 3.3rem); font-weight: 800; letter-spacing: -0.04em;
+  line-height: 1.1; }
+@media (max-width: 860px) { .hero h1 { font-size: clamp(1.9rem, 8vw, 2.5rem); } }
+.hl { background: #e6e4ff; border-radius: 0.22em; padding: 0 0.1em; box-decoration-break: clone;
   -webkit-box-decoration-break: clone; }
 .landing-section h2, .landing-install h2, .landing-cta h2, .cloud-copy h2 {
   font-size: clamp(2rem, 4.4vw, 3.1rem); font-weight: 800; letter-spacing: -0.04em; line-height: 1.06; }
