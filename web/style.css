@@ -543,3 +543,19 @@ select.input { appearance: none; padding-right: 34px; cursor: pointer;
 }
 #keysList { margin-top: 14px; }
 .card-danger .inline-form { margin-top: 14px; }
+
+/* a picture dragged over a chat: the card says whether it will take it */
+.chat-card { position: relative; }
+.chat-card.drop-on::after, .chat-card.drop-no::after {
+  position: absolute; inset: 8px; border-radius: calc(var(--r-lg) - 6px);
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 600; font-size: 15px; pointer-events: none; z-index: 5;
+}
+.chat-card.drop-on::after {
+  content: "Drop the image to attach it";
+  border: 2px dashed var(--accent); background: rgba(99, 91, 255, .08); color: var(--accent);
+}
+.chat-card.drop-no::after {
+  content: "This model cannot read images";
+  border: 2px dashed var(--line); background: rgba(10, 37, 64, .04); color: var(--muted, #6b7280);
+}

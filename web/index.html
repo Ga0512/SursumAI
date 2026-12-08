@@ -196,7 +196,7 @@
               <textarea id="playInput" class="composer-input" rows="2" placeholder="Message the model…"
                 onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendPlay()}" disabled></textarea>
               <div class="composer-actions">
-                <button class="btn btn-sm btn-ghost" id="playAttach" onclick="pickPlayImage()" title="Attach an image (vision models)" disabled>Image</button>
+                <button class="btn btn-sm btn-ghost" id="playAttach" onclick="pickPlayImage()" title="Attach an image: or drop it here, or paste it (vision models)" disabled>Image</button>
                 <button class="btn btn-sm btn-danger-ghost hidden" id="playStop" onclick="stopPlay()">Stop</button>
                 <button class="btn btn-sm btn-primary" id="playSend" onclick="sendPlay()" disabled>Send</button>
               </div>
@@ -255,9 +255,15 @@
           <div class="chat-card chat-tall">
             <div id="chatMessages" class="chat-messages"><div class="chat-empty">Pick a model or a router and start chatting.</div></div>
             <div class="composer">
+              <input type="file" id="chatImageInput" accept="image/*" hidden onchange="attachChatImage(event)">
+              <div id="chatImagePreview" class="attach-preview hidden">
+                <img id="chatImageThumb" alt="attached image">
+                <button class="icon-btn" onclick="removeChatImage()" title="Remove image" aria-label="Remove image"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+              </div>
               <textarea id="chatInput" class="composer-input" rows="2" placeholder="Message…"
                 onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChat()}" disabled></textarea>
               <div class="composer-actions">
+                <button class="btn btn-sm btn-ghost" id="chatAttach" onclick="pickChatImage()" title="Attach an image: or drop it here, or paste it (vision models)" disabled>Image</button>
                 <button class="btn btn-sm btn-danger-ghost hidden" id="chatStop" onclick="stopChat()">Stop</button>
                 <button class="btn btn-sm btn-primary" id="chatSend" onclick="sendChat()" disabled>Send</button>
               </div>

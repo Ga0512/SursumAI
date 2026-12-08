@@ -309,6 +309,75 @@ function toast(msg) {
   toast.timer = setTimeout(() => t.classList.remove("show"), 2800);
 }
 
+/* ---- images in a chat: the button, a drop on the chat, or a paste ---- */
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+const NO_VISION = "This model cannot read images. Pick a vision model to send pictures.";
+
+function imageFiles(list) {
+  return [...(list || [])].filter((f) => f && /^image\//.test(f.type));
+}
+
+// the same three rules whichever way the picture arrived
+function readImageFile(file, done) {
+  if (!file) return;
+  if (file.size > MAX_IMAGE_BYTES) { toast("Image too large (10 MB at most)"); return; }
+  const reader = new FileReader();
+  reader.onload = () => done(reader.result);
+  reader.onerror = () => toast("Could not read that image");
+  reader.readAsDataURL(file);
+}
+
+function draggingFiles(e) {
+  return !!(e.dataTransfer && [...(e.dataTransfer.types || [])].includes("Files"));
+}
+
+// card: where a drop lands; input: the textarea a paste goes to;
+// canAttach(): whether the model on the other end reads images
+function wireImageDrop(card, input, canAttach, attach) {
+  if (!card || !input) return;
+  let depth = 0;   // dragenter/leave fire for every child the pointer crosses
+  const off = () => { depth = 0; card.classList.remove("drop-on", "drop-no"); };
+  card.addEventListener("dragenter", (e) => {
+    if (!draggingFiles(e)) return;
+    e.preventDefault();
+    depth++;
+    card.classList.add(canAttach() ? "drop-on" : "drop-no");
+  });
+  card.addEventListener("dragover", (e) => {
+    if (!draggingFiles(e)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = canAttach() ? "copy" : "none";
+  });
+  card.addEventListener("dragleave", (e) => {
+    if (!draggingFiles(e)) return;
+    if (--depth <= 0) off();
+  });
+  card.addEventListener("drop", (e) => {
+    if (!draggingFiles(e)) return;
+    e.preventDefault();
+    off();
+    const [file] = imageFiles(e.dataTransfer.files);
+    if (!file) { toast("Only images can be attached"); return; }
+    if (!canAttach()) { toast(NO_VISION); return; }
+    readImageFile(file, attach);
+  });
+  input.addEventListener("paste", (e) => {
+    const items = [...((e.clipboardData && e.clipboardData.items) || [])];
+    const item = items.find((i) => i.kind === "file" && /^image\//.test(i.type));
+    if (!item) return;            // text pastes as text, as always
+    e.preventDefault();
+    if (!canAttach()) { toast(NO_VISION); return; }
+    readImageFile(item.getAsFile(), attach);
+  });
+}
+
+// a file dropped beside the chat would otherwise replace the dashboard with it
+function guardPageDrops() {
+  for (const type of ["dragover", "drop"]) {
+    window.addEventListener(type, (e) => { if (draggingFiles(e)) e.preventDefault(); });
+  }
+}
+
 function escapeHtml(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -599,4 +668,9 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-document.addEventListener("DOMContentLoaded", restoreSession);
+document.addEventListener("DOMContentLoaded", () => {
+  guardPageDrops();
+  wirePlayImages();
+  wireChatImages();
+  restoreSession();
+});

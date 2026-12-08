@@ -41,6 +41,9 @@ function chatTargetChanged(redraw = true) {
   const target = document.getElementById("chatTarget").value;
   document.getElementById("chatInput").disabled = !target;
   document.getElementById("chatSend").disabled = !target || !!chatController;
+  const vision = chatTargetSeesImages(target);
+  document.getElementById("chatAttach").disabled = !vision;
+  if (!vision) removeChatImage();
   const apiRow = document.getElementById("chatApiRow");
   if (!target) { apiRow.classList.add("hidden"); return; }
   const pool = target.startsWith("pool:") ? chatPoolList.find((p) => "pool:" + p.id === target) : null;
@@ -58,8 +61,58 @@ function renderChatHistory(target) {
     : `<div class="chat-empty">New conversation. Ask ${target.startsWith("pool:") ? "the router" : "the model"} anything.</div>`;
   for (const m of history) {
     chatBubble(box, m.role === "user" ? "user" : "assistant",
-      `<div class="content">${m.role === "user" ? escapeHtml(m.content) : renderMarkdown(m.content)}</div>`);
+      m.role === "user" ? userBubbleHtml(m.content) : `<div class="content">${renderMarkdown(m.content)}</div>`);
   }
+}
+
+// a message with a picture is a list of parts; the text and the image are shown
+function userBubbleHtml(content) {
+  if (typeof content === "string") return `<div class="content">${escapeHtml(content)}</div>`;
+  const text = (content.find((p) => p.type === "text") || {}).text || "";
+  const img = content.find((p) => p.type === "image_url");
+  return `<div class="content">${escapeHtml(text)}${
+    img ? `<div class="play-image"><img src="${img.image_url.url}" alt="attached image"></div>` : ""}</div>`;
+}
+
+/* ---- a picture in the chat ---- */
+let chatImageData = null;
+
+// only a single model whose preflight found a vision projector; a router's
+// members are not all guaranteed to read images
+function chatTargetSeesImages(target) {
+  if (!target || target.startsWith("pool:")) return false;
+  const d = lastDeploys.find((x) => x.id === target);
+  return !!(d && (d.preflight || []).find((c) => c.name === "vision" && c.ok));
+}
+
+function pickChatImage() {
+  if (!document.getElementById("chatAttach").disabled) document.getElementById("chatImageInput").click();
+}
+
+function attachChatImage(ev) {
+  const [file] = imageFiles(ev.target.files);
+  ev.target.value = "";
+  if (!file) return;
+  readImageFile(file, setChatImage);
+}
+
+function setChatImage(dataUrl) {
+  chatImageData = dataUrl;
+  document.getElementById("chatImageThumb").src = dataUrl;
+  document.getElementById("chatImagePreview").classList.remove("hidden");
+  document.getElementById("chatInput").focus();
+}
+
+function removeChatImage() {
+  chatImageData = null;
+  document.getElementById("chatImagePreview").classList.add("hidden");
+  document.getElementById("chatImageThumb").removeAttribute("src");
+}
+
+function wireChatImages() {
+  wireImageDrop(document.querySelector('[data-page="playground"] .chat-card'),
+    document.getElementById("chatInput"),
+    () => !document.getElementById("chatAttach").disabled, setChatImage);
 }
 
 function newChat() {
@@ -85,12 +138,16 @@ async function sendChat() {
   const input = document.getElementById("chatInput");
   const text = input.value.trim();
   const target = document.getElementById("chatTarget").value;
-  if (!text || !target || chatController) return;
+  if ((!text && !chatImageData) || !target || chatController) return;
   input.value = "";
   const box = document.getElementById("chatMessages");
-  chatBubble(box, "user", `<div class="content">${escapeHtml(text)}</div>`);
+  const content = chatImageData
+    ? [{ type: "text", text }, { type: "image_url", image_url: { url: chatImageData } }]
+    : text;
+  removeChatImage();
+  chatBubble(box, "user", userBubbleHtml(content));
   const history = (chatHistories[target] = chatHistories[target] || []);
-  history.push({ role: "user", content: text });
+  history.push({ role: "user", content });
   const sendBtn = document.getElementById("chatSend");
   const stopBtn = document.getElementById("chatStop");
   sendBtn.disabled = true;

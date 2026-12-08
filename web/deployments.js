@@ -386,9 +386,8 @@ function renderPlayHistory() {
   const history = detailId ? getPlayHistory() : [];
   box.innerHTML = history.length ? "" : '<div class="chat-empty">Send a message to test this model.</div>';
   for (const m of history) {
-    const text = typeof m.content === "string" ? m.content : (m.content.find((p) => p.type === "text") || {}).text || "";
     chatBubble(box, m.role === "user" ? "user" : "assistant",
-      `<div class="content">${m.role === "user" ? escapeHtml(text) : renderMarkdown(text)}</div>`);
+      m.role === "user" ? userBubbleHtml(m.content) : `<div class="content">${renderMarkdown(m.content)}</div>`);
   }
 }
 
@@ -397,17 +396,23 @@ function pickPlayImage() {
 }
 
 function attachPlayImage(ev) {
-  const file = ev.target.files && ev.target.files[0];
-  if (!file) return;
-  if (file.size > 10 * 1024 * 1024) { toast("Image too large (10 MB at most)"); return; }
-  const reader = new FileReader();
-  reader.onload = () => {
-    playImageData = reader.result;
-    document.getElementById("playImageThumb").src = playImageData;
-    document.getElementById("playImagePreview").classList.remove("hidden");
-  };
-  reader.readAsDataURL(file);
+  const [file] = imageFiles(ev.target.files);
   ev.target.value = "";
+  if (!file) return;
+  readImageFile(file, setPlayImage);
+}
+
+function setPlayImage(dataUrl) {
+  playImageData = dataUrl;
+  document.getElementById("playImageThumb").src = dataUrl;
+  document.getElementById("playImagePreview").classList.remove("hidden");
+  document.getElementById("playInput").focus();
+}
+
+function wirePlayImages() {
+  wireImageDrop(document.querySelector('[data-pane="playground"] .chat-card'),
+    document.getElementById("playInput"),
+    () => !document.getElementById("playAttach").disabled, setPlayImage);
 }
 
 function removePlayImage() {
@@ -423,11 +428,10 @@ async function sendPlay() {
   const id = detailId;
   input.value = "";
   const box = document.getElementById("playMessages");
-  chatBubble(box, "user", `<div class="content">${escapeHtml(text)}${
-    playImageData ? `<div class="play-image"><img src="${playImageData}" alt="attached image"></div>` : ""}</div>`);
   const content = playImageData
     ? [{ type: "text", text }, { type: "image_url", image_url: { url: playImageData } }]
     : text;
+  chatBubble(box, "user", userBubbleHtml(content));
   removePlayImage();
   const history = getPlayHistory();
   history.push({ role: "user", content });
