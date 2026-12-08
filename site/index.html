@@ -28,7 +28,7 @@
     <div class="hero">
       <h1>
         Run <span class="rotator" id="rotator"><img class="rotator-logo" id="rotatorLogo" src="https://avatars.githubusercontent.com/u/141221163?s=80" alt="" /><span class="rotator-name" id="rotatorName">Qwen</span><span class="caret" aria-hidden="true"></span></span><br />
-        on your own machine
+        on <span class="hl">your own machine</span>
       </h1>
       <p class="sub">
         Swap <code>api.openai.com</code> for <code>localhost</code>.<br />
@@ -185,9 +185,41 @@ client.chat.completions.create(
         add another one, and the URL your code calls stays the same.</p>
     </div>
 
+
+    <section class="landing-section" id="how">
+      <h2>Five steps, one URL.</h2>
+      <p class="landing-sub">From a model name to an API your code already knows how to call.</p>
+      <div class="flow">
+        <div class="flow-card">
+          <div class="flow-top"><span class="flow-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></span><span class="flow-num">01</span></div>
+          <h3>Deploy</h3>
+          <p>Pick a model, press Deploy. GPU, runtime, port and keys are decided for you.</p>
+        </div>
+        <div class="flow-card">
+          <div class="flow-top"><span class="flow-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V9m6 10V5m6 14v-7m4 7H2"/></svg></span><span class="flow-num">02</span></div>
+          <h3>Watch</h3>
+          <p>Tokens per second, memory and logs, live. Failures come with one sentence.</p>
+        </div>
+        <div class="flow-card">
+          <div class="flow-top"><span class="flow-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v10H9l-4 4z"/></svg></span><span class="flow-num">03</span></div>
+          <h3>Try</h3>
+          <p>A playground on the real endpoint, images included.</p>
+        </div>
+        <div class="flow-card">
+          <div class="flow-top"><span class="flow-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8l-4 4 4 4m8-8l4 4-4 4M14 5l-4 14"/></svg></span><span class="flow-num">04</span></div>
+          <h3>Call</h3>
+          <p>Python, JavaScript and curl, filled in with your URL and key.</p>
+        </div>
+        <div class="flow-card">
+          <div class="flow-top"><span class="flow-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l6-6 4 4 6-6m0 0h-5m5 0v5"/></svg></span><span class="flow-num">05</span></div>
+          <h3>Grow</h3>
+          <p>Too big for this machine? Your server over SSH, or a rented GPU.</p>
+        </div>
+      </div>
+    </section>
     <div class="landing-section step-section">
       <div class="step-copy">
-        <span class="eyebrow step-num-lg">01</span>
+        <span class="step-label">Step 1 &middot; Deploy</span>
         <h2>Deploy without knowing any of it</h2>
         <p>Pick a model, press Deploy. The GPU, the runtime, the port and the keys are
           decided for you — the decisions you would otherwise take alone, at 2am.</p>
@@ -200,7 +232,7 @@ client.chat.completions.create(
 
     <div class="landing-section step-section step-flip">
       <div class="step-copy">
-        <span class="eyebrow step-num-lg">02</span>
+        <span class="step-label">Step 2 &middot; Watch</span>
         <h2>Watch it like a service, not a script</h2>
         <p>Tokens per second, memory, logs. When something dies, the card says what
           happened in one sentence and what to press.</p>
@@ -213,7 +245,7 @@ client.chat.completions.create(
 
     <div class="landing-section step-section">
       <div class="step-copy">
-        <span class="eyebrow step-num-lg">03</span>
+        <span class="step-label">Step 3 &middot; Try</span>
         <h2>Try it before your code does</h2>
         <p>A playground on the real endpoint, images included. The reasoning folds away;
           the answer does not.</p>
@@ -226,7 +258,7 @@ client.chat.completions.create(
 
     <div class="landing-section step-section step-flip">
       <div class="step-copy">
-        <span class="eyebrow step-num-lg">04</span>
+        <span class="step-label">Step 4 &middot; Call</span>
         <h2>Copy the snippet, not the concept</h2>
         <p>Python, JavaScript and curl, already filled in with your URL and your key.</p>
         <a class="btn btn-ghost" href="/docs.html#api">API docs &rarr;</a>
@@ -238,7 +270,7 @@ client.chat.completions.create(
 
     <div class="landing-section step-section step-flip">
       <div class="step-copy">
-        <span class="eyebrow step-num-lg">05</span>
+        <span class="step-label">Step 5 &middot; Grow</span>
         <h2>Too big for this machine?</h2>
         <p>Paste the SSH line of any server and it installs itself there, behind a
           private tunnel. Same dashboard, same key, same URL — your code never learns
@@ -255,7 +287,7 @@ client.chat.completions.create(
       <div class="cloud-inner">
         <div class="cloud-copy">
           <span class="eyebrow eyebrow-dark">Pro &middot; GPU finder</span>
-          <h2>Too big for your machine? Rent the right GPU from the dashboard.</h2>
+          <h2>Rent the right GPU from the dashboard.</h2>
           <p class="cloud-lead">Connect your Runpod, Vast.ai or Verda account. SursumAI reads the
             model&rsquo;s size, finds the cheapest GPU that fits, rents it, serves the model on
             it &mdash; and the URL your code calls stays the same.</p>
@@ -286,11 +318,11 @@ client.chat.completions.create(
               <span class="mq-opt"><img src="logos/verda.svg" alt="" class="mq-logo" /></span>
             </span>
           </div>
-          <ul class="mq-checks">
-            <li>~15 GiB of weights &mdash; needs 25 GB of VRAM, 80 GB of disk, CUDA 13</li>
-            <li>Will rent an A40 (48 GB), Secure Cloud, at $0.44/h</li>
-            <li>$50.00 in Runpod &mdash; about 113 h of this GPU</li>
-          </ul>
+          <dl class="mq-facts">
+            <div><dt>Needs</dt><dd>25 GB of VRAM, 80 GB of disk, CUDA 13</dd></div>
+            <div><dt>Rents</dt><dd>A40 (48 GB), Secure Cloud, $0.44/h</dd></div>
+            <div><dt>Lasts</dt><dd>about 113 h of your $50.00</dd></div>
+          </dl>
           <div class="mq-actions"><span class="mq-btn">Rent and deploy</span></div>
           <div class="mq-example">Example quote &mdash; prices are read live from the provider.</div>
         </div>
@@ -456,43 +488,52 @@ client.chat.completions.create(
       <span class="eyebrow">FAQ</span>
       <h2>Questions people ask first</h2>
       <dl class="faq">
-        <dt>Does my data really stay here?</dt>
-        <dd>Yes. The models run on hardware you control and the prompts never reach us.
+        <div class="faq-item">
+          <dt>Does my data really stay here?</dt>
+          <dd>Yes. The models run on hardware you control and the prompts never reach us.
           The only thing our servers know is whether an account subscribes — the free
           edition does not talk to us at all.</dd>
-
-        <dt>What do I need to run it?</dt>
-        <dd>Any Linux, macOS or Windows with WSL. An NVIDIA GPU makes it fast; without
+        </div>
+        <div class="faq-item">
+          <dt>What do I need to run it?</dt>
+          <dd>Any Linux, macOS or Windows with WSL. An NVIDIA GPU makes it fast; without
           one it still runs on the CPU, slower. The installer brings everything else.</dd>
-
-        <dt>Is it really open source?</dt>
-        <dd>MIT, the whole app. Pro is a subscription that unlocks running models on your
+        </div>
+        <div class="faq-item">
+          <dt>Is it really open source?</dt>
+          <dd>MIT, the whole app. Pro is a subscription that unlocks running models on your
           other servers over SSH; everything else is free forever and always will be.</dd>
-
-        <dt>How fast is it on a Mac?</dt>
-        <dd>Fast enough to work with: Qwen4 35B A3B generates at 46 tokens a second on a Mac.
+        </div>
+        <div class="faq-item">
+          <dt>How fast is it on a Mac?</dt>
+          <dd>Fast enough to work with: Qwen4 35B A3B generates at 46 tokens a second on a Mac.
           Mixture-of-experts models are the sweet spot there; a dense 27B is slower. The
           dashboard shows the live speed of every model you run.</dd>
-
-        <dt>Which models can I run?</dt>
-        <dd>Anything on Hugging Face in safetensors (on vLLM) or GGUF (on llama.cpp), including
+        </div>
+        <div class="faq-item">
+          <dt>Which models can I run?</dt>
+          <dd>Anything on Hugging Face in safetensors (on vLLM) or GGUF (on llama.cpp), including
           GGUF split into parts and vision models. Paste the name or the link; the
           quantizations are listed for you.</dd>
-
-        <dt>Who do I pay for a rented GPU?</dt>
-        <dd>The provider, from your own Runpod, Vast.ai or Verda account. SursumAI picks and
+        </div>
+        <div class="faq-item">
+          <dt>Who do I pay for a rented GPU?</dt>
+          <dd>The provider, from your own Runpod, Vast.ai or Verda account. SursumAI picks and
           rents the GPU with your key and never handles the money; Pro is the only thing you
           pay us.</dd>
-
-        <dt>What if I forget a rented GPU?</dt>
-        <dd>Deleting the deploy ends the rental. A watchdog also ends any rental whose deploy is
+        </div>
+        <div class="faq-item">
+          <dt>What if I forget a rented GPU?</dt>
+          <dd>Deleting the deploy ends the rental. A watchdog also ends any rental whose deploy is
           gone or failed, and stops everything before your balance runs out &mdash; a forgotten
           GPU is the bill nobody wants.</dd>
-
-        <dt>What happens if you disappear?</dt>
-        <dd>Nothing stops. The app is on your machine and the code is on GitHub. Even
+        </div>
+        <div class="faq-item">
+          <dt>What happens if you disappear?</dt>
+          <dd>Nothing stops. The app is on your machine and the code is on GitHub. Even
           Pro keeps working for 30 days offline, because the answer about your account
           is signed and dated.</dd>
+        </div>
       </dl>
     </div>
 
