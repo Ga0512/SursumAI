@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SursumAI — run open models on your own machine</title>
-  <meta name="description" content="Run open-weight models on your own hardware and get an OpenAI-compatible URL. Free and open source; Pro deploys to your servers over SSH." />
+  <meta name="description" content="Run open-weight models on your own hardware and get an OpenAI-compatible URL. Free and open source; Pro deploys to your servers over SSH and rents the right GPU on Runpod, Vast.ai or Verda." />
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <link rel="stylesheet" href="style.css" />
 </head>
@@ -16,7 +16,8 @@
       <span class="logo"><svg class="logo-mark" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800"><rect width="800" height="800" fill="#070228"/><g fill="#fff"><rect x="208" y="130" width="404" height="105" rx="36"/><rect x="208" y="130" width="118" height="238" rx="36"/><rect x="340" y="368" width="120" height="105" rx="22"/><rect x="496" y="474" width="118" height="238" rx="36"/><rect x="208" y="606" width="406" height="106" rx="36"/></g></svg>SursumAI</span>
       <div class="site-links">
         <a class="btn btn-ghost" href="/docs.html">Docs</a>
-        <a class="btn btn-ghost" href="#numbers">Numbers</a>
+        <a class="btn btn-ghost" href="#mac">Speed</a>
+        <a class="btn btn-ghost" href="#gpus">GPUs</a>
         <a class="btn btn-ghost" href="#why">Why</a>
         <a class="btn btn-ghost" href="#pricing">Pricing</a>
         <a class="btn btn-ghost" href="/#calculator">Calculator</a>
@@ -52,6 +53,54 @@
       <div><b>4</b><span>Python packages, all pinned</span></div>
       <div><b>MIT</b><span>the whole app, on GitHub</span></div>
     </div>
+
+    <section class="landing-section" id="mac">
+      <span class="eyebrow">On a Mac</span>
+      <h2>A 35B model at 46 tokens a second</h2>
+      <p class="landing-sub">Qwen4 35B A3B, deployed with one click on a Mac and served at the
+        same OpenAI URL as everything else. It is a mixture of experts: 3B of its 35B
+        parameters work on each token, and the Mac&rsquo;s unified memory holds the rest.</p>
+
+      <div class="proof-grid">
+        <div class="mock mock-deploy" aria-hidden="true">
+          <div class="mock-deploy-head">
+            <div>
+              <div class="mock-title">unsloth/Qwen4-35B-A3B-GGUF</div>
+              <div class="mock-meta">llama.cpp &middot; Metal &middot; this Mac</div>
+            </div>
+            <span class="pill pill-ok"><i></i>Healthy</span>
+          </div>
+          <div class="mock-speed">
+            <b>46</b><span>tokens / s</span>
+          </div>
+          <svg class="spark" viewBox="0 0 300 60" preserveAspectRatio="none">
+            <path class="spark-fill" d="M0 52 L0 40 C 20 30, 35 22, 50 20 S 80 14, 100 16 S 140 12, 160 13 S 200 10, 220 12 S 260 9, 280 11 L300 10 L300 52 Z"/>
+            <path class="spark-line" d="M0 40 C 20 30, 35 22, 50 20 S 80 14, 100 16 S 140 12, 160 13 S 200 10, 220 12 S 260 9, 280 11 L300 10"/>
+          </svg>
+          <dl class="mock-rows">
+            <div><dt>Endpoint</dt><dd><code>localhost:8001/v1</code></dd></div>
+            <div><dt>Weights</dt><dd>split GGUF, every part in one folder</dd></div>
+            <div><dt>Downloaded</dt><dd>with progress in the log, every 15 s</dd></div>
+          </dl>
+        </div>
+
+        <div class="mock mock-chat" aria-hidden="true">
+          <div class="mock-chat-bar"><span class="term-dots"><i></i><i></i><i></i></span><span>Playground</span></div>
+          <div class="mock-chat-body">
+            <div class="bubble bubble-user">Summarise this clause in two lines: who pays, and when.</div>
+            <div class="bubble bubble-ai">
+              <span class="bubble-tag">Qwen4-35B-A3B</span>
+              The supplier pays the shipping on every order over $500; below that the buyer
+              pays it. The invoice is due 30 days after delivery, not after the order.
+            </div>
+            <div class="mock-chat-foot"><span class="pill pill-soft">46 tok/s</span><span>streamed &middot; nothing left the machine</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="bench-caveat">Generation speed on a Mac, through SursumAI&rsquo;s llama.cpp runtime.
+        It moves with the chip, the quantization and the length of the answer &mdash; the
+        dashboard shows the live figure for yours.</p>
+    </section>
 
     <div class="landing-section" id="code">
       <span class="eyebrow">Drop-in</span>
@@ -193,7 +242,7 @@ client.chat.completions.create(
         <h2>Too big for this machine?</h2>
         <p>Paste the SSH line of any server and it installs itself there, behind a
           private tunnel. Same dashboard, same key, same URL — your code never learns
-          the model moved.</p>
+          the model moved. No server? <a href="#gpus">Rent one from the dashboard</a>.</p>
         <a class="btn btn-ghost" href="/docs.html#machines">How machines work &rarr;</a>
       </div>
       <div class="step-shot">
@@ -201,11 +250,73 @@ client.chat.completions.create(
       </div>
     </div>
 
+
+    <section class="cloud-band" id="gpus">
+      <div class="cloud-inner">
+        <div class="cloud-copy">
+          <span class="eyebrow eyebrow-dark">Pro &middot; GPU finder</span>
+          <h2>Too big for your machine? Rent the right GPU from the dashboard.</h2>
+          <p class="cloud-lead">Connect your Runpod, Vast.ai or Verda account. SursumAI reads the
+            model&rsquo;s size, finds the cheapest GPU that fits, rents it, serves the model on
+            it &mdash; and the URL your code calls stays the same.</p>
+          <ul class="cloud-points">
+            <li><b>Sized to the model.</b> VRAM, disk and a driver new enough for the runtime are
+              checked before anything is rented, so you never pay for a card that cannot start it.</li>
+            <li><b>Your ceiling, your account.</b> Nothing above the hourly price you set, nothing
+              without an hour of balance. You pay the provider directly; we never touch the money.</li>
+            <li><b>Nothing left billing.</b> Delete the deploy and the GPU goes with it. A watchdog
+              ends any rental whose deploy is gone and stops all of them before your balance runs out.</li>
+            <li><b>vLLM or llama.cpp.</b> Safetensors run on vLLM; a GGUF runs on llama.cpp, which
+              also takes the older, cheaper cards vLLM cannot use.</li>
+          </ul>
+        </div>
+
+        <div class="mock mock-quote" aria-hidden="true">
+          <div class="mock-quote-head">Deploy a model</div>
+          <div class="mq-field">
+            <span class="mq-label">Model</span>
+            <span class="mq-input">Qwen/Qwen3-8B</span>
+          </div>
+          <div class="mq-field">
+            <span class="mq-label">Where</span>
+            <span class="mq-where">
+              <span class="mq-opt">This machine</span>
+              <span class="mq-opt mq-opt-on"><img src="logos/runpod.svg" alt="" class="mq-logo" /></span>
+              <span class="mq-opt"><img src="logos/vastai.svg" alt="" class="mq-logo" /></span>
+              <span class="mq-opt"><img src="logos/verda.svg" alt="" class="mq-logo" /></span>
+            </span>
+          </div>
+          <ul class="mq-checks">
+            <li>~15 GiB of weights &mdash; needs 25 GB of VRAM, 80 GB of disk, CUDA 13</li>
+            <li>Will rent an A40 (48 GB), Secure Cloud, at $0.44/h</li>
+            <li>$50.00 in Runpod &mdash; about 113 h of this GPU</li>
+          </ul>
+          <div class="mq-actions"><span class="mq-btn">Rent and deploy</span></div>
+          <div class="mq-example">Example quote &mdash; prices are read live from the provider.</div>
+        </div>
+      </div>
+
+      <div class="cloud-logos">
+        <span class="cloud-logos-label">Works with</span>
+        <img src="logos/runpod.svg" alt="Runpod" />
+        <img src="logos/vastai.svg" alt="Vast.ai" />
+        <img src="logos/verda.svg" alt="Verda" />
+      </div>
+      <p class="cloud-fine">Runpod, Vast.ai and Verda are trademarks of their owners, shown to say
+        SursumAI works with their APIs; no partnership or endorsement is implied. GPU renting
+        is part of <a href="#pricing">Pro</a>.</p>
+    </section>
+
     <div class="landing-section" id="numbers">
       <span class="eyebrow">Measured</span>
       <h2>Numbers, and where they came from</h2>
-      <p class="landing-sub">No vendor slides. Two we kept coming back to:</p>
-      <div class="numbers">
+      <p class="landing-sub">No vendor slides. Three we kept coming back to:</p>
+      <div class="numbers numbers-3">
+        <div class="number">
+          <b>46 tok/s</b>
+          <span>Qwen4 35B A3B generating on a Mac, through the llama.cpp runtime &mdash; no
+            GPU server, no cloud</span>
+        </div>
         <div class="number">
           <b>1.9s</b>
           <span>to pull six fields out of a 25 000-character document, four running at
@@ -217,7 +328,7 @@ client.chat.completions.create(
             176, same answer</span>
         </div>
       </div>
-      <p class="bench-caveat">Measured while building this, on rented GPUs. The cards,
+      <p class="bench-caveat">Measured while building this, on a Mac and on rented GPUs. The cards,
         the settings and the arithmetic that predicts them are in
         <a href="/docs.html#models">the docs</a> — and the router benchmark, 100 GSM8K
         problems with every answer checked, is
@@ -261,7 +372,7 @@ client.chat.completions.create(
     <div class="landing-section" id="pricing">
       <span class="eyebrow">Pricing</span>
       <h2>Pricing</h2>
-      <p class="landing-sub">Everything on your own machine is free, forever. Pro is a subscription for running models on the servers you already have.</p>
+      <p class="landing-sub">Everything on your own machine is free, forever. Pro is a subscription for running models on the servers you already have &mdash; or on a GPU it rents for you.</p>
       <div class="plans">
         <div class="plan">
           <div class="plan-head">
@@ -286,6 +397,7 @@ client.chat.completions.create(
           <ul class="plan-list">
             <li><strong>Everything in Free</strong></li>
             <li>Deploy to your own servers over SSH &mdash; unlimited machines</li>
+            <li>Rent GPUs on Runpod, Vast.ai or Verda from the dashboard &mdash; the cheapest that fits, under your hourly ceiling</li>
             <li>Same install, unlocked by a token &mdash; nothing to reinstall</li>
             <li>One dashboard and one API for the models on all of them</li>
             <li>Nothing exposed on those machines: a private SSH tunnel</li>
@@ -356,6 +468,26 @@ client.chat.completions.create(
         <dt>Is it really open source?</dt>
         <dd>MIT, the whole app. Pro is a subscription that unlocks running models on your
           other servers over SSH; everything else is free forever and always will be.</dd>
+
+        <dt>How fast is it on a Mac?</dt>
+        <dd>Fast enough to work with: Qwen4 35B A3B generates at 46 tokens a second on a Mac.
+          Mixture-of-experts models are the sweet spot there; a dense 27B is slower. The
+          dashboard shows the live speed of every model you run.</dd>
+
+        <dt>Which models can I run?</dt>
+        <dd>Anything on Hugging Face in safetensors (on vLLM) or GGUF (on llama.cpp), including
+          GGUF split into parts and vision models. Paste the name or the link; the
+          quantizations are listed for you.</dd>
+
+        <dt>Who do I pay for a rented GPU?</dt>
+        <dd>The provider, from your own Runpod, Vast.ai or Verda account. SursumAI picks and
+          rents the GPU with your key and never handles the money; Pro is the only thing you
+          pay us.</dd>
+
+        <dt>What if I forget a rented GPU?</dt>
+        <dd>Deleting the deploy ends the rental. A watchdog also ends any rental whose deploy is
+          gone or failed, and stops everything before your balance runs out &mdash; a forgotten
+          GPU is the bill nobody wants.</dd>
 
         <dt>What happens if you disappear?</dt>
         <dd>Nothing stops. The app is on your machine and the code is on GitHub. Even
