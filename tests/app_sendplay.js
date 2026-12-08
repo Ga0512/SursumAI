@@ -16,7 +16,9 @@ const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
 
-const SRC = path.join(__dirname, "..", "web", "app.js");
+// the dashboard is four plain scripts sharing globals, loaded in this order
+const SRC = ["app.js", "deployments.js", "wizard.js", "workspace.js"]
+  .map((f) => path.join(__dirname, "..", "web", f));
 
 /* --- the smallest DOM that app.js can run against ------------------------ */
 
@@ -44,13 +46,14 @@ function el(id) {
     },
     addEventListener() {},
     removeEventListener() {},
-    appendChild(c) { self.children.push(c); return c; },
+    appendChild(c) { c.parentElement = self; self.children.push(c); return c; },
     removeChild() {},
     remove() {},
     insertAdjacentHTML() {},
     focus() {},
     click() {},
     setAttribute() {},
+    removeAttribute() {},
     getAttribute() { return null; },
     closest() { return null; },
     /* one stable element per selector, so that `contentEl.textContent +=`
@@ -103,15 +106,18 @@ const sandbox = {
   fetch: async () => { throw new Error("no fetch stubbed yet"); },
   alert: () => {},
   requestAnimationFrame: (f) => f(),
+  addEventListener: () => {},
+  history: { replaceState() {} },
+  MutationObserver: class { observe() {} },
 };
 sandbox.window = sandbox;
 sandbox.globalThis = sandbox;
 
-/* --- load app.js, then reach into its scope ------------------------------ */
+/* --- load the scripts, then reach into their scope ----------------------- */
 
-const source = fs.readFileSync(SRC, "utf8") + `
+const source = SRC.map((f) => fs.readFileSync(f, "utf8")).join(";\n") + `
 ;globalThis.__harness = {
-  sendPlay, sendChat, loadDeploys, cardHTML, submitAuth, refreshQuants,
+  sendPlay, sendChat, loadDeploys, submitAuth, refreshQuants,
   setDetail(v) { detailId = v; },
   setRuntime(v) { selectedRuntime = v; },
   play: () => document.getElementById("playMessages"),
@@ -119,7 +125,7 @@ const source = fs.readFileSync(SRC, "utf8") + `
 };`;
 
 vm.createContext(sandbox);
-vm.runInContext(source, sandbox, { filename: "web/app.js" });
+vm.runInContext(source, sandbox, { filename: "web/*.js" });
 const H = sandbox.__harness;
 
 /* --- the canned reply ---------------------------------------------------- */
@@ -168,10 +174,10 @@ async function run(label, send, prepare) {
 
   const html = seen.map((c) => String(c.innerHTML || "")).join("\n");
   check(`${label} does not report a failure`,
-        !/Could not reach server|started and then stopped/.test(html),
+        !/Could not reach (the )?server|started and then stopped/.test(html),
         `rendered an error instead of the answer:\n${html}`);
   check(`${label} creates the assistant bubble`,
-        /class="role">Assistant/.test(html),
+        seen.some((c) => c.className === "msg assistant"),
         `no assistant bubble -- the function threw before appending it:\n${html}`);
   /* the real assertion: the tokens reached the bubble */
   const answered = seen.some(
@@ -182,7 +188,7 @@ async function run(label, send, prepare) {
 }
 
 (async () => {
-  console.log("web/app.js senders:");
+  console.log("dashboard senders:");
   await run("sendPlay", () => H.sendPlay(), () => {
     H.setDetail("deploy-123");
     byId("playInput").value = "hey";
@@ -217,19 +223,19 @@ async function run(label, send, prepare) {
   sandbox.fetch = async () => ({ ok: true, status: 200, json: async () => [] });
   await H.loadDeploys();
   check("empty workspace explains the next step",
-    byId("sursumaiGrid").innerHTML.includes("Deploy your first model"), "missing onboarding");
-  const lastGrid = byId("sursumaiGrid").innerHTML;
+    !byId("ovStart").classList.contains("hidden"), "missing onboarding");
+  const lastGrid = byId("ovStats").innerHTML;
   sandbox.fetch = async () => { throw new Error("offline"); };
   await H.loadDeploys();
   check("offline refresh preserves the last data",
-    byId("sursumaiGrid").innerHTML === lastGrid, "last data was removed");
+    byId("ovStats").innerHTML === lastGrid, "last data was removed");
   check("offline refresh warns that data is stale",
-    !byId("deployConnection").classList.contains("hidden") &&
-    byId("deployConnection").textContent.includes("last update"), "missing stale-data warning");
+    !byId("connNotice").classList.contains("hidden") &&
+    byId("connNotice").textContent.includes("Connection interrupted"), "missing stale-data warning");
   sandbox.fetch = async () => ({ ok: true, status: 200, json: async () => [] });
   await H.loadDeploys();
   check("recovery clears the connection warning",
-    byId("deployConnection").classList.contains("hidden"), "warning remained after recovery");
+    byId("connNotice").classList.contains("hidden"), "warning remained after recovery");
   sandbox.fetch = async () => ({ ok: false, status: 401 });
   await H.loadDeploys();
   check("expired session returns to sign in",
@@ -267,7 +273,7 @@ async function run(label, send, prepare) {
     !/value="Q4_K"|value="Q8_0"|value="Q5_K"|BF16/.test(options), options);
   check("a split model with a part missing is not offered", !options.includes("UD-Q6_K"), options);
   check("Auto names what the agent will pick (UD-Q4_K_M, not the smallest)",
-    options.includes("Auto — UD-Q4_K_M · 32.8 GB"), options);
+    options.includes("Automatic: UD-Q4_K_M · 32.8 GB"), options);
   check("the quantization row is shown",
     !byId("quant_row").classList.contains("hidden"), "row hidden");
 

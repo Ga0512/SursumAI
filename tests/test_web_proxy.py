@@ -74,6 +74,10 @@ def _central(first_byte_delay=0.0, stream=True, header_delay=0.0):
             except (BrokenPipeError, ConnectionResetError):
                 self.close_connection = True
 
+        do_PUT = do_POST
+        do_PATCH = do_POST
+        do_DELETE = do_POST
+
     srv = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     return srv
@@ -184,6 +188,20 @@ def test_plain_json_still_works(plumbing):
     res, parts = _post(plumbing(stream=False))
     assert res.status == 200
     assert json.loads(b"".join(p for _, p in parts))["choices"][0]["message"]["content"] == "hi"
+
+
+@pytest.mark.parametrize("method", ["PUT", "PATCH", "DELETE"])
+def test_every_method_the_dashboard_sends_reaches_the_central(plumbing, method):
+    """Saving an edited router is a PUT. The proxy had no do_PUT, answered 501
+    with an HTML page, and the dashboard failed parsing it as JSON."""
+    srv = plumbing(stream=False)
+    conn = http.client.HTTPConnection("127.0.0.1", srv.server_address[1], timeout=30)
+    conn.request(method, "/api/pools/x", body=b"{}", headers={"Content-Type": "application/json"})
+    res = conn.getresponse()
+    body = res.read()
+    conn.close()
+    assert res.status == 200, body
+    json.loads(body)
 
 
 def _raw(srv, request: bytes) -> tuple[int, dict, bytes]:

@@ -219,11 +219,22 @@ class ProxyHandler(http.server.SimpleHTTPRequestHandler):
         else:
             self.send_error(404, "only /api/* is accepted on POST")
 
-    def do_DELETE(self):
+    def _api_only(self, method: str):
         if self.path.startswith("/api"):
-            _forward(self, CENTRAL_URL, "DELETE", self.path)
+            _forward(self, CENTRAL_URL, method, self.path)
         else:
-            self.send_error(404, "only /api/* is accepted on DELETE")
+            self.send_error(404, f"only /api/* is accepted on {method}")
+
+    def do_DELETE(self):
+        self._api_only("DELETE")
+
+    # Editing a router is a PUT. Without these the server answered 501 with an
+    # HTML page, and saving an edited router never worked from the dashboard.
+    def do_PUT(self):
+        self._api_only("PUT")
+
+    def do_PATCH(self):
+        self._api_only("PATCH")
 
 
 def _utf8_output() -> None:

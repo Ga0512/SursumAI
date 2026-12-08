@@ -3,522 +3,576 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SursumAI | Model workspace</title>
+  <title>SursumAI</title>
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
   <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
-  <div class="bg"></div>
 
-  <!-- ======= LOGIN ======= -->
+  <!-- ======= SIGN IN ======= -->
   <section id="login" class="auth-wrap">
-    <form class="auth-card glass" onsubmit="event.preventDefault();submitAuth()">
-      <div class="auth-brand"><svg class="logo-mark" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800"><rect width="800" height="800" fill="#070228"/><g fill="#fff"><rect x="208" y="130" width="404" height="105" rx="36"/><rect x="208" y="130" width="118" height="238" rx="36"/><rect x="340" y="368" width="120" height="105" rx="22"/><rect x="496" y="474" width="118" height="238" rx="36"/><rect x="208" y="606" width="406" height="106" rx="36"/></g></svg><span>SursumAI</span></div>
-      <h2 id="authTitle">Welcome back</h2>
-      <p id="authSub">Sign in to your model workspace.</p>
-      <p class="auth-local-note">Your account and models are managed by this SursumAI installation.</p>
+    <form class="auth-card" onsubmit="event.preventDefault();submitAuth()">
+      <div class="auth-brand"><svg class="logo-mark" aria-hidden="true" viewBox="0 0 800 800"><rect width="800" height="800" rx="160" fill="#0a2540"/><g fill="#fff"><rect x="208" y="130" width="404" height="105" rx="36"/><rect x="208" y="130" width="118" height="238" rx="36"/><rect x="340" y="368" width="120" height="105" rx="22"/><rect x="496" y="474" width="118" height="238" rx="36"/><rect x="208" y="606" width="406" height="106" rx="36"/></g></svg><span>SursumAI</span></div>
+      <h1 id="authTitle">Welcome back</h1>
+      <p id="authSub" class="auth-sub">Sign in to your model workspace.</p>
       <div class="field">
         <label for="auth_email">Email</label>
         <input id="auth_email" class="input" type="email" autocomplete="email" placeholder="you@example.com" />
       </div>
       <div class="field">
         <label for="auth_password">Password</label>
-        <input id="auth_password" class="input" type="password" autocomplete="current-password" placeholder="••••••••" />
+        <input id="auth_password" class="input" type="password" autocomplete="current-password" placeholder="Your password" />
       </div>
-      <button id="authBtn" type="submit" class="btn btn-primary" style="width:100%">Sign in</button>
-      <button id="authToggle" type="button" class="btn btn-ghost" style="width:100%" onclick="toggleAuth()">Create account</button>
+      <button id="authBtn" type="submit" class="btn btn-primary btn-block">Sign in</button>
+      <button id="authToggle" type="button" class="btn btn-ghost btn-block" onclick="toggleAuth()">Create account</button>
+      <p class="auth-note">Accounts live in this SursumAI installation, on this computer.</p>
     </form>
   </section>
 
-  <!-- ======= DASHBOARD ======= -->
-  <section id="dashboard" class="hidden">
-    <nav class="nav">
-      <span class="logo"><svg class="logo-mark" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800"><rect width="800" height="800" fill="#070228"/><g fill="#fff"><rect x="208" y="130" width="404" height="105" rx="36"/><rect x="208" y="130" width="118" height="238" rx="36"/><rect x="340" y="368" width="120" height="105" rx="22"/><rect x="496" y="474" width="118" height="238" rx="36"/><rect x="208" y="606" width="406" height="106" rx="36"/></g></svg>SursumAI</span>
-      <div class="nav-right">
-        <span id="userName" class="nav-user hidden"></span>
-        <button class="btn btn-pro" id="proBtn" onclick="openUpgrade()">Go Pro</button>
-        <button class="btn btn-ghost" onclick="logout()">Sign out</button>
+  <!-- ======= THE APP ======= -->
+  <div id="dashboard" class="app hidden">
+    <aside class="sidebar" id="sidebar">
+      <a class="sb-brand" href="#/overview">
+        <svg class="logo-mark" aria-hidden="true" viewBox="0 0 800 800"><rect width="800" height="800" rx="160" fill="#0a2540"/><g fill="#fff"><rect x="208" y="130" width="404" height="105" rx="36"/><rect x="208" y="130" width="118" height="238" rx="36"/><rect x="340" y="368" width="120" height="105" rx="22"/><rect x="496" y="474" width="118" height="238" rx="36"/><rect x="208" y="606" width="406" height="106" rx="36"/></g></svg>
+        <span>SursumAI</span>
+      </a>
+      <nav class="sb-nav" aria-label="Main">
+        <a class="sb-link" data-nav="overview" href="#/overview">
+          <svg viewBox="0 0 24 24"><path d="M4 13h6V4H4zm10 7h6v-9h-6zM4 20h6v-4H4zm10-16v4h6V4z"/></svg>Overview</a>
+        <a class="sb-link" data-nav="deployments" href="#/deployments">
+          <svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg>Deployments<span class="sb-count hidden" id="navDeployCount"></span></a>
+        <a class="sb-link" data-nav="playground" href="#/playground">
+          <svg viewBox="0 0 24 24"><path d="M5 5h14v10H9l-4 4z"/></svg>Playground</a>
+        <a class="sb-link" data-nav="router" href="#/router">
+          <svg viewBox="0 0 24 24"><path d="M5 6h4l6 12h4M5 18h4l2-4m4-8h4M17 4l2 2-2 2M17 16l2 2-2 2"/></svg>Router</a>
+        <a class="sb-link" data-nav="machines" href="#/machines">
+          <svg viewBox="0 0 24 24"><path d="M4 5h16v6H4zm0 8h16v6H4zM8 8h.01M8 16h.01"/></svg>Machines<span class="sb-tag" id="navMachinesTag">Pro</span></a>
+        <span class="sb-label">Developers</span>
+        <a class="sb-link" data-nav="keys" href="#/keys">
+          <svg viewBox="0 0 24 24"><path d="M14 10a4 4 0 1 0-3.5 4L12 15.5V18h2.5v2.5H17V18l-3-3a4 4 0 0 0 0-5z"/></svg>API keys</a>
+        <a class="sb-link" data-nav="settings" href="#/settings">
+          <svg viewBox="0 0 24 24"><path d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zm8 3l2-1-2-4-2 .5-1.5-1.2L16 4h-4l-.5 2.3L10 7.5 8 7 6 11l2 1-.2 1.5L6 15l2 4 2-.6 1.5 1.1.5 2.5h4l.5-2.5 1.5-1.1 2 .6 2-4-1.8-1.5z"/></svg>Settings</a>
+      </nav>
+      <div class="sb-foot">
+        <button class="plan-card" id="planCard" onclick="openUpgrade()">
+          <span class="plan-name" id="planName">Free plan</span>
+          <span class="plan-cta" id="planCta">Go Pro: servers and rented GPUs</span>
+        </button>
+        <div class="sb-user">
+          <span class="avatar" id="userInitial" aria-hidden="true">·</span>
+          <span class="sb-email" id="userName"></span>
+          <button class="icon-btn" onclick="logout()" title="Sign out" aria-label="Sign out">
+            <svg viewBox="0 0 24 24"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg></button>
+        </div>
+        <div class="sb-version" id="sbVersion"></div>
       </div>
-    </nav>
-    <div class="dash">
-      <div id="updateBanner" class="update-banner hidden">
+    </aside>
+
+    <main class="main" id="main">
+      <div id="updateBanner" class="banner hidden">
         <span id="updateBannerText"></span>
-        <button class="btn btn-primary update-btn" onclick="applyUpdate()">Update now</button>
+        <button class="btn btn-primary btn-sm update-btn" onclick="applyUpdate()">Update now</button>
       </div>
-      <header class="workspace-head">
-        <div>
-          <span class="eyebrow">WORKSPACE</span>
-          <h1 id="workspaceTitle">Your models</h1>
-          <p id="workspaceDescription">Deploy, monitor and connect your models from one place.</p>
+      <header class="page-head">
+        <div class="page-title">
+          <nav class="crumbs" id="crumbs" aria-label="Breadcrumb"></nav>
+          <h1 id="pageTitle">Overview</h1>
+          <p id="pageSub"></p>
         </div>
-        <span class="workspace-label">Self-hosted inference</span>
+        <div class="page-actions" id="pageActions"></div>
       </header>
-      <div class="dash-head">
-        <div class="dash-tabs">
-          <button class="dash-tab active" data-view="deploys" onclick="switchDash('deploys')">Deployments</button>
-          <button class="dash-tab" data-view="pools" onclick="switchDash('pools')">Pools</button>
-          <button class="dash-tab" data-view="chat" onclick="switchDash('chat')">Playground</button>
-          <button class="dash-tab" data-view="keys" onclick="switchDash('keys')">API keys</button>
-          <button class="dash-tab" data-view="settings" onclick="switchDash('settings')">Settings</button>
-        </div>
-        <div>
-          <button class="btn btn-primary hidden" id="poolBtn" onclick="openPoolModal()">+ New pool</button>
-          <button class="btn btn-primary" id="newBtn" onclick="openModal()">Deploy model</button>
-        </div>
-      </div>
-      <div id="deploysView">
-        <div id="deployConnection" class="connection-notice hidden" role="status"></div>
-        <div class="workspace-summary" aria-label="Deployment overview">
-          <div><span>Total models</span><strong id="summaryTotal">&mdash;</strong></div>
-          <div><span>Ready to use</span><strong id="summaryReady">&mdash;</strong></div>
-          <div><span>In progress</span><strong id="summaryStarting">&mdash;</strong></div>
-          <div><span>Needs attention</span><strong id="summaryFailed">&mdash;</strong></div>
-        </div>
-        <div class="section-heading"><h2>Deployments</h2><span id="deployFreshness">Connecting to your workspace...</span></div>
-        <div id="sursumaiGrid" class="sursum-grid"><div class="empty glass"><span class="orb" data-state="checking"></span><h3>Loading your models</h3><p>Checking the latest deployment status.</p></div></div>
-      </div>
-      <div id="poolsView" class="hidden">
-        <div id="poolsGrid" class="sursum-grid"></div>
-      </div>
-      <div id="keysView" class="hidden">
-        <div class="keys-intro">
-          <p>One key works for every model and pool in your account — the same way
-             you use an OpenAI or Anthropic key.</p>
-          <div class="keys-base">
-            <span class="kv-label">Base URL</span>
-            <code class="url" id="keysBaseUrl">http://localhost:8001/v1</code>
-            <button class="btn btn-ghost btn-sm"
-                    onclick="copyUrl(document.getElementById('keysBaseUrl').textContent)">Copy</button>
+      <div id="connNotice" class="notice notice-warn hidden" role="status"></div>
+      <!-- Pro modules written for the old tabbed layout look for these -->
+      <div class="dash-tabs hidden" aria-hidden="true"><button data-view="chat"></button></div>
+
+      <!-- Overview -->
+      <section class="page" data-page="overview">
+        <div class="stat-row" id="ovStats"></div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head"><h2>Recent deployments</h2><a class="link" href="#/deployments">View all</a></div>
+            <div id="ovRecent" class="rows"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>Call your models</h2></div>
+            <p class="muted">One OpenAI-compatible URL for every model and router. The <code>model</code> field picks who answers.</p>
+            <div class="copy-field"><code id="ovBaseUrl">http://localhost:8001/v1</code>
+              <button class="btn btn-sm" onclick="copyText(publicBaseUrl())">Copy</button></div>
+            <div class="ov-links">
+              <a class="btn btn-sm" href="#/keys">Create an API key</a>
+              <a class="btn btn-sm btn-ghost" href="#/playground">Open the playground</a>
+            </div>
           </div>
         </div>
-        <div class="keys-new">
-          <input class="input" id="keyName" placeholder="What is this key for? (e.g. my laptop)"
-                 maxlength="60" onkeydown="if(event.key==='Enter')createApiKey()">
-          <button class="btn btn-primary" onclick="createApiKey()">Create key</button>
-        </div>
-        <div id="keyReveal" class="key-reveal hidden">
-          <div class="key-reveal-head">Copy it now — it is not shown again.</div>
-          <div class="key-reveal-row">
-            <code id="keyRevealValue"></code>
-            <button class="btn btn-primary btn-sm" onclick="copyNewKey()">Copy</button>
-            <button class="btn btn-ghost btn-sm" onclick="dismissNewKey()">Done</button>
+        <div id="ovStart" class="start hidden">
+          <h2>Get started</h2>
+          <div class="start-steps">
+            <div class="start-step"><span class="step-num">1</span><h3>Deploy a model</h3>
+              <p>Pick one from the catalog or paste a Hugging Face link. SursumAI checks your machine and downloads it.</p>
+              <button class="btn btn-primary btn-sm" onclick="openWizard()">Deploy a model</button></div>
+            <div class="start-step"><span class="step-num">2</span><h3>Try it</h3>
+              <p>Talk to it in the playground before any code touches it.</p>
+              <a class="btn btn-sm" href="#/playground">Playground</a></div>
+            <div class="start-step"><span class="step-num">3</span><h3>Connect your app</h3>
+              <p>Create an API key and point any OpenAI client at your URL.</p>
+              <a class="btn btn-sm" href="#/keys">API keys</a></div>
           </div>
         </div>
-        <div id="keysList" class="keys-list"></div>
-      </div>
-      <div id="settingsView" class="hidden">
-        <div class="keys-intro">
-          <p>SursumAI <span id="settingsVersion"></span> on this computer.</p>
+      </section>
+
+      <!-- Deployments -->
+      <section class="page" data-page="deployments">
+        <div class="toolbar">
+          <div class="seg" id="depFilter">
+            <button class="seg-btn active" data-filter="all">All</button>
+            <button class="seg-btn" data-filter="running">Running</button>
+            <button class="seg-btn" data-filter="starting">Starting</button>
+            <button class="seg-btn" data-filter="failed">Needs attention</button>
+          </div>
+          <span class="muted small" id="deployFreshness">Connecting…</span>
+        </div>
+        <div class="table" id="depTable">
+          <div class="t-head"><span>Deployment</span><span>Status</span><span>Runs on</span><span>Output</span><span>Call it as</span></div>
+          <div id="depRows" class="t-body"></div>
+        </div>
+      </section>
+
+      <!-- One deployment -->
+      <section class="page" data-page="deployment">
+        <div class="dep-hero">
+          <div>
+            <div class="dep-title-row"><h2 id="dpName">—</h2><span class="pill" id="dpStatus">—</span></div>
+            <p class="muted" id="dpMeta">—</p>
+          </div>
+          <div class="dep-actions">
+            <button class="btn" onclick="openRedeploy(detailId)">Change settings</button>
+            <button class="btn btn-danger-ghost" onclick="destroy(detailId)">Delete</button>
+          </div>
+        </div>
+        <nav class="tabs" id="dpTabs">
+          <button class="tab active" data-tab="overview">Overview</button>
+          <button class="tab" data-tab="playground">Playground</button>
+          <button class="tab" data-tab="code">Code</button>
+          <button class="tab" data-tab="logs">Logs</button>
+          <button class="tab" data-tab="activity">Activity</button>
+          <button class="tab" data-tab="config">Configuration</button>
+        </nav>
+
+        <div class="tab-pane active" data-pane="overview">
+          <div id="dpProgress" class="card hidden"></div>
+          <div id="dpError" class="notice notice-bad hidden"></div>
+          <div class="card">
+            <div class="card-head"><h2>Endpoint</h2></div>
+            <div class="kv">
+              <span>Base URL</span><div class="copy-field"><code id="dpUrl">—</code><button class="btn btn-sm" onclick="copyText(publicBaseUrl())">Copy</button></div>
+              <span>Model</span><div class="copy-field"><code id="dpModelId">—</code><button class="btn btn-sm" onclick="copyText(document.getElementById('dpModelId').textContent)">Copy</button></div>
+              <span>Key</span><div><a class="link" href="#/keys">Your account's API keys</a> <span class="muted">work for every model.</span></div>
+            </div>
+          </div>
+          <div class="card" id="dpMetricsCard">
+            <div class="card-head"><h2>Live metrics</h2><span class="muted small">Every 5 seconds</span></div>
+            <div class="metric-grid" id="dpMetrics"></div>
+            <div class="spark-wrap"><span class="muted small">Output tokens per second</span><div id="dpSpark"></div></div>
+          </div>
         </div>
 
-        <div class="runtimes" id="runtimesBox">
-          <h3>What this machine can run</h3>
-          <div id="runtimesList" class="runtime-rows">Checking…</div>
-          <pre id="runtimesLog" class="runtime-log hidden"></pre>
+        <div class="tab-pane" data-pane="playground">
+          <div class="chat-card">
+            <div class="chat-top">
+              <span class="muted small">The model keeps this conversation in memory until you start a new chat.</span>
+              <div class="chat-top-actions">
+                <label class="switch" title="Ask the model to skip its reasoning: faster, worse at maths"><input type="checkbox" id="playNoThink"><span></span>Fast</label>
+                <button class="btn btn-sm btn-ghost" onclick="clearPlay()">New chat</button>
+              </div>
+            </div>
+            <div id="playMessages" class="chat-messages"><div class="chat-empty">Send a message to test this model.</div></div>
+            <div class="composer">
+              <input type="file" id="playImageInput" accept="image/*" hidden onchange="attachPlayImage(event)">
+              <div id="playImagePreview" class="attach-preview hidden">
+                <img id="playImageThumb" alt="attached image">
+                <button class="icon-btn" onclick="removePlayImage()" title="Remove image" aria-label="Remove image"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+              </div>
+              <textarea id="playInput" class="composer-input" rows="2" placeholder="Message the model…"
+                onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendPlay()}" disabled></textarea>
+              <div class="composer-actions">
+                <button class="btn btn-sm btn-ghost" id="playAttach" onclick="pickPlayImage()" title="Attach an image (vision models)" disabled>Image</button>
+                <button class="btn btn-sm btn-danger-ghost hidden" id="playStop" onclick="stopPlay()">Stop</button>
+                <button class="btn btn-sm btn-primary" id="playSend" onclick="sendPlay()" disabled>Send</button>
+              </div>
+            </div>
+          </div>
         </div>
-        <div class="danger-zone">
-          <h3>Uninstall SursumAI</h3>
-          <p>Removes SursumAI from this computer: the app, its database (local accounts,
-             deployments, pools, API keys), downloaded models and the Pro sign-in. Models
-             running now are stopped.</p>
-          <p class="muted">A Pro subscription is not cancelled — manage it on your account
-             page. Machines added over SSH are left as they are.</p>
-          <div class="keys-new">
-            <input class="input" id="uninstallPassword" type="password"
-                   placeholder="Your password, to confirm" autocomplete="current-password"
-                   onkeydown="if(event.key==='Enter')uninstallApp()">
+
+        <div class="tab-pane" data-pane="code">
+          <div class="card">
+            <div class="seg" id="codeLangs">
+              <button class="seg-btn active" data-lang="python">Python</button>
+              <button class="seg-btn" data-lang="js">JavaScript</button>
+              <button class="seg-btn" data-lang="curl">curl</button>
+            </div>
+            <div class="code-wrap"><button class="btn btn-sm code-copy" onclick="copySnippet()">Copy</button><pre class="code" id="codeBlock"></pre></div>
+            <p class="muted small">Replace <code>YOUR_SURSUMAI_KEY</code> with a key from <a class="link" href="#/keys">API keys</a>.</p>
+          </div>
+        </div>
+
+        <div class="tab-pane" data-pane="logs">
+          <div class="card card-flush">
+            <div class="card-head pad"><h2>Logs</h2><span class="muted small">The model server's own output, refreshed every 5 seconds</span></div>
+            <pre id="logsContent" class="logs">Loading…</pre>
+          </div>
+        </div>
+
+        <div class="tab-pane" data-pane="activity">
+          <div class="card">
+            <div class="card-head"><h2>Activity</h2><span class="muted small">Every change of state, newest first</span></div>
+            <ol class="timeline" id="dpEvents"></ol>
+          </div>
+        </div>
+
+        <div class="tab-pane" data-pane="config">
+          <div class="card">
+            <div class="card-head"><h2>Configuration</h2><button class="btn btn-sm" onclick="openRedeploy(detailId)">Change and redeploy</button></div>
+            <div class="kv" id="dpConfig"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Playground -->
+      <section class="page" data-page="playground">
+        <div class="play-layout">
+          <aside class="card play-side">
+            <div class="field"><label for="chatTarget">Talk to</label>
+              <select id="chatTarget" class="input" onchange="chatTargetChanged()"></select></div>
+            <label class="switch" title="Ask the model to skip its reasoning: faster, worse at maths"><input type="checkbox" id="chatNoThink"><span></span>Fast answers</label>
+            <button class="btn btn-sm" onclick="newChat()">New chat</button>
+            <div id="chatApiRow" class="side-block hidden">
+              <span class="label">Call this from code</span>
+              <code id="chatApiUrl" class="mini-code"></code>
+              <button class="btn btn-sm" onclick="copyChatApi()">Copy curl</button>
+            </div>
+          </aside>
+          <div class="chat-card chat-tall">
+            <div id="chatMessages" class="chat-messages"><div class="chat-empty">Pick a model or a router and start chatting.</div></div>
+            <div class="composer">
+              <textarea id="chatInput" class="composer-input" rows="2" placeholder="Message…"
+                onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChat()}" disabled></textarea>
+              <div class="composer-actions">
+                <button class="btn btn-sm btn-danger-ghost hidden" id="chatStop" onclick="stopChat()">Stop</button>
+                <button class="btn btn-sm btn-primary" id="chatSend" onclick="sendChat()" disabled>Send</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Router -->
+      <section class="page" data-page="router">
+        <div class="explain">
+          <p>A router puts two or more models behind one name. Each message goes to the one that should
+             answer it: the cheap model first, the strong one when it is needed.</p>
+        </div>
+        <div id="poolsGrid" class="rows"></div>
+      </section>
+
+      <!-- Machines (the Pro module takes this page over) -->
+      <section class="page" data-page="machines">
+        <div id="machinesRoot"></div>
+      </section>
+
+      <!-- API keys -->
+      <section class="page" data-page="keys" id="keysView">
+        <div class="card">
+          <div class="card-head"><h2>Base URL</h2></div>
+          <p class="muted">One key works for every model and router in your account, the way an OpenAI key does.</p>
+          <div class="copy-field"><code id="keysBaseUrl">http://localhost:8001/v1</code>
+            <button class="btn btn-sm" onclick="copyText(document.getElementById('keysBaseUrl').textContent)">Copy</button></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>Keys</h2></div>
+          <div class="inline-form">
+            <input class="input" id="keyName" placeholder="What is this key for? e.g. my laptop" maxlength="60"
+                   onkeydown="if(event.key==='Enter')createApiKey()">
+            <button class="btn btn-primary" onclick="createApiKey()">Create key</button>
+          </div>
+          <div id="keyReveal" class="reveal hidden">
+            <div class="reveal-head">Copy it now. It is not shown again.</div>
+            <div class="copy-field"><code id="keyRevealValue"></code>
+              <button class="btn btn-primary btn-sm" onclick="copyNewKey()">Copy</button>
+              <button class="btn btn-sm btn-ghost" onclick="dismissNewKey()">Done</button></div>
+          </div>
+          <div id="keysList" class="rows"></div>
+        </div>
+      </section>
+
+      <!-- Settings -->
+      <section class="page" data-page="settings">
+        <div class="card">
+          <div class="card-head"><h2>This computer</h2><span class="muted small" id="settingsVersion"></span></div>
+          <div id="runtimesList" class="spec-rows">Checking…</div>
+          <pre id="runtimesLog" class="logs logs-short hidden"></pre>
+        </div>
+        <div class="card" id="planSettings">
+          <div class="card-head"><h2>Plan</h2></div>
+          <div id="planSettingsBody"></div>
+        </div>
+        <div class="card card-danger">
+          <div class="card-head"><h2>Uninstall SursumAI</h2></div>
+          <p class="muted">Removes SursumAI from this computer: the app, its database (local accounts, deployments,
+             routers, API keys), downloaded models and the Pro sign-in. Models running now are stopped.
+             A Pro subscription is not cancelled, and machines added over SSH are left as they are.</p>
+          <div class="inline-form">
+            <input class="input" id="uninstallPassword" type="password" placeholder="Your password, to confirm"
+                   autocomplete="current-password" onkeydown="if(event.key==='Enter')uninstallApp()">
             <button class="btn btn-danger" id="uninstallBtn" onclick="uninstallApp()">Uninstall</button>
           </div>
         </div>
-      </div>
-      <div id="chatView" class="hidden">
-        <div class="chat-area">
-          <div class="chat-head">
-            <div class="chat-pool-row">
-              <label>Target</label>
-              <select id="chatTarget" class="input" onchange="chatTargetChanged()"></select>
-              <span class="chat-hint">Test a model directly, or a pool that routes for you.</span>
-            </div>
-            <button class="btn btn-ghost" onclick="newChat()">New chat</button>
-          </div>
-          <div id="chatApiRow" class="chat-api-row hidden">
-            <code id="chatApiUrl" class="chat-api-url"></code>
-            <button class="btn btn-ghost chat-api-copy" onclick="copyChatApi()">Copy</button>
-            <button class="btn btn-danger chat-api-del hidden" id="chatApiDel" onclick="deleteChatPool()">Delete</button>
-          </div>
-          <div id="chatMessages" class="chat-messages">
-            <div class="play-empty">Pick a model or a pool and start chatting.</div>
-          </div>
-          <div class="chat-input-row">
-            <textarea id="chatInput" class="input play-input" rows="2" placeholder="Type a message…"
-              onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChat()}" disabled></textarea>
-            <label class="nothink" title="Ask the model to skip its reasoning: faster, worse at maths">
-              <input type="checkbox" id="chatNoThink"> Fast
-            </label>
-            <button class="btn btn-primary" id="chatSend" onclick="sendChat()" disabled>Send</button>
-            <button class="btn btn-danger play-stop hidden" id="chatStop" onclick="stopChat()">Stop</button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
+      </section>
+    </main>
+  </div>
 
-  <!-- ======= NEW DEPLOY MODAL ======= -->
-  <div id="modal" class="overlay hidden" onclick="if(event.target===this) closeModal()">
-    <div class="modal glass">
-      <div class="modal-head">
-        <div>
-          <h3 id="modalTitle">New deployment</h3>
-          <p class="modal-sub" id="modalSub">Choose a model. We will check your machine and prepare it for you.</p>
-        </div>
-        <button class="modal-close" onclick="closeModal()" aria-label="Close">✕</button>
-      </div>
+  <!-- ======= DEPLOY WIZARD ======= -->
+  <div id="wizard" class="sheet-wrap hidden" onclick="if(event.target===this) closeWizard()">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="wzTitle">
+      <header class="sheet-head">
+        <div><h2 id="wzTitle">New deployment</h2><p class="muted" id="wzSub">Four short steps. Nothing starts until the last one.</p></div>
+        <button class="icon-btn" onclick="closeWizard()" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </header>
+      <ol class="stepper" id="wzSteps"></ol>
 
-      <div class="sec">
-        <div class="sec-head"><span class="sec-num">1</span><span class="sec-title">Model</span></div>
-        <div class="field">
-          <div class="providers">
-            <div class="provider" data-provider="qwen" onclick="pickProvider('qwen')">
-              <img class="plogo" src="https://avatars.githubusercontent.com/u/141221163?s=80" alt="Qwen" /><span class="pname">Qwen</span>
+      <div class="sheet-body">
+        <!-- 1. model -->
+        <div class="wz-pane" data-step="model">
+          <div class="field">
+            <span class="label">Format</span>
+            <div class="choice-row">
+              <button class="choice runtime-card" data-runtime="vllm" onclick="pickRuntime('vllm')">
+                <b>vLLM</b><span>Safetensors weights, NVIDIA GPU. Best for real traffic.</span></button>
+              <button class="choice runtime-card" data-runtime="llama" onclick="pickRuntime('llama')">
+                <b>llama.cpp</b><span>GGUF files. Runs on any machine, Macs included.</span></button>
             </div>
-            <div class="provider" data-provider="kimi" onclick="pickProvider('kimi')">
-              <img class="plogo" src="https://avatars.githubusercontent.com/u/129152888?s=80" alt="Kimi" /><span class="pname">Kimi</span>
-            </div>
-            <div class="provider" data-provider="deepseek" onclick="pickProvider('deepseek')">
-              <img class="plogo" src="https://avatars.githubusercontent.com/u/148330874?s=80" alt="DeepSeek" /><span class="pname">DeepSeek</span>
-            </div>
-            <div class="provider" data-provider="llama" onclick="pickProvider('llama')">
-              <img class="plogo" src="https://avatars.githubusercontent.com/u/153379578?s=80" alt="Muse-Glimmer" /><span class="pname">Muse-Glimmer</span>
-            </div>
-            <div class="provider" data-provider="mistral" onclick="pickProvider('mistral')">
-              <img class="plogo" src="https://avatars.githubusercontent.com/u/132372032?s=80" alt="Mistral" /><span class="pname">Mistral</span>
-            </div>
-            <div class="provider" data-provider="bonsai" onclick="pickProvider('bonsai')">
-              <img class="plogo" src="/assets/bonsai-logo.svg" alt="Bonsai" /><span class="pname">Bonsai</span>
-            </div>
-            <div class="provider" data-provider="custom" onclick="pickProvider('custom')">
-              <span class="plogo pl-custom">+</span><span class="pname">Custom</span>
-            </div>
+            <p class="hint" id="runtimeNote">Detecting your machine…</p>
           </div>
-          <div id="provider_models" class="provider-models hidden">
-            <div id="provider_models_list" class="model-list-static"></div>
+          <div class="field">
+            <span class="label">Model</span>
+            <div class="providers">
+              <button class="provider" data-provider="qwen" onclick="pickProvider('qwen')"><img class="plogo" src="https://avatars.githubusercontent.com/u/141221163?s=80" alt="" />Qwen</button>
+              <button class="provider" data-provider="kimi" onclick="pickProvider('kimi')"><img class="plogo" src="https://avatars.githubusercontent.com/u/129152888?s=80" alt="" />Kimi</button>
+              <button class="provider" data-provider="deepseek" onclick="pickProvider('deepseek')"><img class="plogo" src="https://avatars.githubusercontent.com/u/148330874?s=80" alt="" />DeepSeek</button>
+              <button class="provider" data-provider="llama" onclick="pickProvider('llama')"><img class="plogo" src="https://avatars.githubusercontent.com/u/153379578?s=80" alt="" />Muse-Glimmer</button>
+              <button class="provider" data-provider="mistral" onclick="pickProvider('mistral')"><img class="plogo" src="https://avatars.githubusercontent.com/u/132372032?s=80" alt="" />Mistral</button>
+              <button class="provider" data-provider="bonsai" onclick="pickProvider('bonsai')"><img class="plogo" src="/assets/bonsai-logo.svg" alt="" />Bonsai</button>
+              <button class="provider" data-provider="custom" onclick="pickProvider('custom')"><span class="plogo pl-custom">+</span>Hugging Face link</button>
+            </div>
+            <div id="provider_models" class="model-list hidden"><div id="provider_models_list"></div></div>
+            <input id="f_model" class="input hidden" placeholder="org/model, or a huggingface.co link" autocomplete="off" />
+            <p class="hint" id="f_model_hint">Choose a family, then a model.</p>
           </div>
-          <input id="f_model" class="input hidden" placeholder="user/my-finetuned" autocomplete="off" />
-          <p class="hint" id="f_model_hint">Choose a provider, then a model. Or pick Custom for a finetuned / huggingface link.</p>
-          <div id="quant_row" class="quant-row hidden">
+          <div id="quant_row" class="field hidden">
             <label class="label" for="f_quant">Quantization</label>
             <select id="f_quant" class="input"></select>
-          </div>
-        </div>
-      </div>
-
-      <div class="sec">
-        <div class="sec-head"><span class="sec-num">2</span><span class="sec-title">Runtime</span></div>
-        <div class="runtime-cards">
-          <button class="runtime-card active" data-runtime="vllm" onclick="setRuntime('vllm')">
-            <img class="rlogo" src="https://avatars.githubusercontent.com/u/136984999?s=80" alt="vLLM" />
-            <span class="rname">vLLM</span>
-            <span class="rdesc">High-throughput inference on NVIDIA GPUs</span>
-            <span class="rtag">Best for production / real traffic</span>
-          </button>
-          <button class="runtime-card" data-runtime="llama" onclick="setRuntime('llama')">
-            <img class="rlogo" src="https://avatars.githubusercontent.com/u/134263123?s=80" alt="llama.cpp" />
-            <span class="rname">llama-server</span>
-            <span class="rdesc">llama.cpp · runs anywhere, incl. vision</span>
-            <span class="rtag">Great for personal / small team use</span>
-          </button>
-        </div>
-        <p class="runtime-note" id="runtimeNote">Detecting your machine…</p>
-      </div>
-
-      <details class="advanced" id="advancedSec">
-        <summary>Advanced options</summary>
-
-        <div class="sec">
-          <div class="sec-head"><span class="sec-num">3</span><span class="sec-title">Configuration</span></div>
-          <div class="cfg-grid">
-            <div class="field"><label>GPUs</label><input id="f_gpus" class="input" type="number" value="1" min="1" /></div>
-            <div class="field"><label>GPU mem util</label><input id="f_mem" class="input" type="number" value="0.50" step="0.05" min="0.05" max="1" /></div>
-            <div class="field"><label>Max model len</label><input id="f_len" class="input" type="number" value="300" /></div>
-            <div class="field"><label>Max tokens</label><input id="f_tokens" class="input" type="number" value="2048" /></div>
-            <div class="field"><label>Temperature</label><input id="f_temp" class="input" type="number" value="0.0" step="0.1" min="0" max="2" /></div>
-            <div class="field"><label>Port</label><input id="f_port" class="input" type="number" placeholder="auto" min="9000" max="9099" /></div>
-          </div>
-          <div class="field hf-field">
-            <label>Hugging Face token <span class="opt">(optional, faster downloads)</span></label>
-            <input id="f_hf_token" class="input" type="password" placeholder="hf_..." autocomplete="off" />
+            <p class="hint">Smaller files run on less memory and answer a little worse.</p>
           </div>
         </div>
 
-        <div class="sec">
-          <div class="sec-head">
-            <span class="sec-num">4</span><span class="sec-title">Tuning</span>
-            <button type="button" class="btn btn-ghost btn-sm tuning-reset"
-                    onclick="resetTuning()">Reset to automatic</button>
-          </div>
-          <p class="hint">Every field here is optional. Left alone, the runtime picks what
-             fits your machine — that is what almost every deployment uses.</p>
-          <div class="cfg-grid">
-            <div class="field">
-              <label>Name</label>
+        <!-- 2. where -->
+        <div class="wz-pane" data-step="where">
+          <p class="muted">Where the model runs. Your code calls the same URL either way.</p>
+          <div class="where-list" id="whereDefault"></div>
+          <!-- the Pro module renders servers and rented GPUs here -->
+          <div id="whereSec" class="hidden"><div class="where-list" id="whereCards"></div></div>
+        </div>
+
+        <!-- 3. settings -->
+        <div class="wz-pane" data-step="settings">
+          <div id="wzFitNote" class="notice notice-info hidden"></div>
+          <div class="form-grid">
+            <div class="field span-2">
+              <label for="f_name">Name <span class="opt">optional</span></label>
               <input id="f_name" class="input" maxlength="60" placeholder="e.g. Qwen 27B fast" />
-              <span class="fhint">What you call it in the dashboard. The model id is used when empty.</span>
+              <span class="hint">What you call it here. The model id is used when empty.</span>
             </div>
             <div class="field">
-              <label>KV cache</label>
-              <select id="f_kv" class="input">
-                <option value="">Automatic</option>
-                <option value="f16">f16 — full precision</option>
-                <option value="q8_0">q8_0 — half the memory</option>
-                <option value="q4_0">q4_0 — a quarter, lower quality</option>
-              </select>
-              <span class="fhint">Shrinks what the context costs in memory, so a longer
-                conversation fits on the same card.</span>
-            </div>
-            <div class="field llama-only">
-              <label>Thinking</label>
-              <select id="f_thinking" class="input">
-                <option value="">The model's default</option>
-                <option value="off">Off — answer straight away</option>
-                <option value="low">Low</option>
-                <option value="medium">Medium</option>
-                <option value="xhigh">Maximum</option>
-              </select>
-              <span class="fhint">A reasoning model writes its thinking before the answer,
-                and you wait for all of it. Off is fastest and worse at problems that need
-                working out. Applies to everyone who calls this model.</span>
+              <label for="f_len">Context length</label>
+              <input id="f_len" class="input" type="number" value="300" />
+              <span class="hint">Tokens the model can read at once: prompt and answer.</span>
             </div>
             <div class="field">
-              <label>Conversations at once</label>
-              <input id="f_parallel" class="input" type="number" min="1" max="256" placeholder="auto" />
-              <span class="fhint">More serves several people at the same time; each one takes
-                its slice of the context.</span>
+              <label for="f_tokens">Longest answer</label>
+              <input id="f_tokens" class="input" type="number" value="2048" />
+              <span class="hint">Tokens, when the request does not say.</span>
             </div>
-            <div class="field llama-only">
-              <label>Top-p</label>
-              <input id="f_top_p" class="input" type="number" step="0.05" min="0.05" max="1" placeholder="auto" />
-              <span class="fhint">Lower keeps the model to the likeliest words.</span>
-            </div>
-            <div class="field llama-only">
-              <label>Repeat penalty</label>
-              <input id="f_repeat" class="input" type="number" step="0.05" min="0.05" max="5" placeholder="auto" />
-              <span class="fhint">Above 1 pushes the model away from repeating itself.</span>
-            </div>
-            <div class="field llama-only">
-              <label>GPU layers</label>
-              <input id="f_ngl" class="input" placeholder="auto" />
-              <span class="fhint">Automatic splits a model bigger than your VRAM between GPU
-                and CPU. A number turns that off.</span>
-            </div>
-            <div class="field llama-only">
-              <label>CPU threads</label>
-              <input id="f_threads" class="input" type="number" min="1" max="256" placeholder="auto" />
-              <span class="fhint">Matters when part of the model runs on the CPU.</span>
-            </div>
-            <div class="field llama-only field-check">
-              <label><input id="f_flash" type="checkbox" /> Flash attention</label>
-              <span class="fhint">Faster and lighter on recent NVIDIA cards.</span>
+            <div class="field">
+              <label for="f_temp">Temperature</label>
+              <input id="f_temp" class="input" type="number" value="0.0" step="0.1" min="0" max="2" />
+              <span class="hint">0 answers the same way every time.</span>
             </div>
             <div class="field vllm-only">
-              <label>Quantization</label>
-              <select id="f_quantization" class="input" disabled>
-                <option value="">Reading the model…</option>
-              </select>
-              <span class="fhint" id="f_quantization_hint">A model is quantized by whoever
-                published it — this is what the repository says it is.</span>
-            </div>
-            <div class="field vllm-only">
-              <label>CPU offload (GiB)</label>
-              <input id="f_offload" class="input" type="number" min="0" max="512" placeholder="auto" />
-              <span class="fhint">Weights kept in CPU memory, so a model bigger than your
-                VRAM still runs. Slower the more you offload.</span>
-            </div>
-            <div class="field vllm-only field-check">
-              <label><input id="f_trust" type="checkbox" /> Trust remote code</label>
-              <span class="fhint">Some models only load with this. It runs code from the
-                repository, so turn it on for models you trust.</span>
+              <label for="f_mem">GPU memory to use</label>
+              <input id="f_mem" class="input" type="number" value="0.50" step="0.05" min="0.05" max="1" />
+              <span class="hint">Share of the card, from 0.05 to 1.</span>
             </div>
           </div>
-        </div>
-      </details>
 
-      <button id="deployBtn" class="btn btn-primary" style="width:100%" onclick="deploy()">Deploy</button>
-      <div id="progress" class="progress hidden">
-        <span class="orb" id="progressOrb" data-state="starting"></span>
-        <span id="progressText">Provisioning…</span>
+          <details class="advanced">
+            <summary>Advanced</summary>
+            <div class="adv-actions"><button type="button" class="btn btn-sm btn-ghost" onclick="resetTuning()">Reset to automatic</button></div>
+            <p class="hint">Everything here is optional. Left empty, the runtime picks what fits the machine.</p>
+            <div class="form-grid">
+              <div class="field vllm-only"><label for="f_gpus">GPUs</label><input id="f_gpus" class="input" type="number" value="1" min="1" /></div>
+              <div class="field"><label for="f_port">Port</label><input id="f_port" class="input" type="number" placeholder="automatic" min="9000" max="9099" /></div>
+              <div class="field span-2">
+                <label for="f_hf_token">Hugging Face token <span class="opt">for gated models and faster downloads</span></label>
+                <input id="f_hf_token" class="input" type="password" placeholder="hf_..." autocomplete="off" />
+              </div>
+              <div class="field">
+                <label for="f_kv">KV cache</label>
+                <select id="f_kv" class="input">
+                  <option value="">Automatic</option>
+                  <option value="f16">f16, full precision</option>
+                  <option value="q8_0">q8_0, half the memory</option>
+                  <option value="q4_0">q4_0, a quarter, lower quality</option>
+                </select>
+                <span class="hint">Less memory per token of context.</span>
+              </div>
+              <div class="field">
+                <label for="f_parallel">Conversations at once</label>
+                <input id="f_parallel" class="input" type="number" min="1" max="256" placeholder="automatic" />
+                <span class="hint">Each one takes its slice of the context.</span>
+              </div>
+              <div class="field llama-only">
+                <label for="f_thinking">Thinking</label>
+                <select id="f_thinking" class="input">
+                  <option value="">The model's default</option>
+                  <option value="off">Off, answer straight away</option>
+                  <option value="low">Low</option>
+                  <option value="medium">Medium</option>
+                  <option value="xhigh">Maximum</option>
+                </select>
+                <span class="hint">Off is fastest and worse at problems that need working out.</span>
+              </div>
+              <div class="field llama-only"><label for="f_top_p">Top-p</label><input id="f_top_p" class="input" type="number" step="0.05" min="0.05" max="1" placeholder="automatic" /></div>
+              <div class="field llama-only"><label for="f_repeat">Repeat penalty</label><input id="f_repeat" class="input" type="number" step="0.05" min="0.05" max="5" placeholder="automatic" /></div>
+              <div class="field llama-only">
+                <label for="f_ngl">GPU layers</label><input id="f_ngl" class="input" placeholder="automatic" />
+                <span class="hint">Automatic splits a model bigger than the GPU with the CPU.</span>
+              </div>
+              <div class="field llama-only"><label for="f_threads">CPU threads</label><input id="f_threads" class="input" type="number" min="1" max="256" placeholder="automatic" /></div>
+              <div class="field llama-only"><label class="switch"><input id="f_flash" type="checkbox" /><span></span>Flash attention</label></div>
+              <div class="field vllm-only">
+                <label for="f_quantization">Quantization</label>
+                <select id="f_quantization" class="input" disabled><option value="">Reading the model…</option></select>
+                <span class="hint" id="f_quantization_hint">Set by whoever published the model.</span>
+              </div>
+              <div class="field vllm-only">
+                <label for="f_offload">CPU offload (GiB)</label><input id="f_offload" class="input" type="number" min="0" max="512" placeholder="automatic" />
+                <span class="hint">Weights kept in CPU memory. Slower the more you offload.</span>
+              </div>
+              <div class="field vllm-only">
+                <label class="switch"><input id="f_trust" type="checkbox" /><span></span>Trust remote code</label>
+                <span class="hint">Runs code from the repository. Only for models you trust.</span>
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <!-- 4. review -->
+        <div class="wz-pane" data-step="review">
+          <div class="kv kv-review" id="wzReview"></div>
+          <div id="wzReviewExtra"></div>
+        </div>
+
+        <!-- after: what is happening -->
+        <div class="wz-pane" data-step="progress">
+          <div id="wzProgress"></div>
+        </div>
       </div>
+
+      <footer class="sheet-foot">
+        <button class="btn btn-ghost" id="wzBack" onclick="wizardBack()">Back</button>
+        <span class="wz-hint" id="wzHint"></span>
+        <button class="btn btn-primary" id="wzNext" onclick="wizardNext()">Continue</button>
+      </footer>
     </div>
   </div>
 
-  <!-- ======= UPGRADE / LICENCE ======= -->
-  <div id="upgradeModal" class="overlay hidden" onclick="if(event.target===this) closeUpgrade()">
-    <div class="modal glass upgrade-modal">
-      <div class="modal-head">
-        <div>
-          <h3 id="upgradeTitle">SursumAI Pro</h3>
-          <p class="modal-sub" id="upgradeSub">Run models on your other computers and servers.</p>
-        </div>
-        <button class="modal-close" onclick="closeUpgrade()" aria-label="Close">✕</button>
+  <!-- ======= ROUTER (pool) SHEET ======= -->
+  <div id="poolModal" class="sheet-wrap hidden" onclick="if(event.target===this) closePoolModal()">
+    <div class="sheet sheet-narrow" role="dialog" aria-modal="true" aria-labelledby="poolTitle">
+      <header class="sheet-head">
+        <div><h2 id="poolTitle">New router</h2><p class="muted">Two or more running models behind one name.</p></div>
+        <button class="icon-btn" onclick="closePoolModal()" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </header>
+      <div class="sheet-body">
+        <div class="field"><label for="p_name">Name</label>
+          <input id="p_name" class="input" placeholder="e.g. default" autocomplete="off" />
+          <span class="hint">What your code sends as <code>model</code>.</span></div>
+        <div class="field"><span class="label">Models, cheapest first</span>
+          <div id="p_models" class="pool-models"></div>
+          <button type="button" class="btn btn-sm btn-ghost" onclick="addPoolModel()">Add a model</button></div>
+        <div class="field"><label for="p_mode">How it routes</label>
+          <select id="p_mode" class="input">
+            <option value="escalation">Escalation: the cheap model answers, a judge escalates</option>
+            <option value="classifier">Classifier: a judge picks the model for each question</option>
+            <option value="advisor">Advisor: instant answer, judge decides the next turn</option>
+            <option value="stage">Stage: keyword rules, no judge, fastest</option>
+            <option value="round_robin">Round-robin: take turns</option>
+          </select></div>
+        <div class="field"><label for="p_judge">Judge <span class="opt">optional, the first model when empty</span></label>
+          <select id="p_judge" class="input"><option value="">The first model</option></select></div>
       </div>
+      <footer class="sheet-foot"><span></span><span></span>
+        <button id="poolBtnSubmit" class="btn btn-primary" onclick="createPool()">Create router</button></footer>
+    </div>
+  </div>
 
-      <div id="upgradeOffer">
-        <ul class="upgrade-list">
-          <li><b>Machines</b> — add a server over SSH and deploy models on it, from here</li>
-          <li><b>Route across machines</b> — a pool can mix your laptop and your GPU server</li>
-          <li>Everything in the free edition. Cancel anytime: it keeps working until the end of what you paid</li>
-        </ul>
-        <div class="upgrade-price"><b>$15</b><span>/ month — or $120 / year</span></div>
-        <a class="btn btn-primary upgrade-buy" id="upgradeBuy" target="_blank" rel="noopener">Go Pro</a>
-        <p class="upgrade-note">Already bought it? Paste the token from your account page:</p>
-        <div class="upgrade-key-row">
-          <input class="input" id="licenseKey" placeholder="sursum_pat_…" autocomplete="off" spellcheck="false"
-                 onkeydown="if(event.key==='Enter')connectAccount()">
-          <button class="btn btn-primary" id="activateBtn" onclick="connectAccount()">Connect</button>
+  <!-- ======= ROUTER LOG ======= -->
+  <div id="logsModal" class="sheet-wrap hidden" onclick="if(event.target===this) closeLogs()">
+    <div class="sheet sheet-narrow" role="dialog" aria-modal="true" aria-labelledby="logsTitle">
+      <header class="sheet-head"><div><h2 id="logsTitle">Routing log</h2><p class="muted">Who answered each message.</p></div>
+        <button class="icon-btn" onclick="closeLogs()" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+      <div class="sheet-body"><pre id="poolLogContent" class="logs">Loading…</pre></div>
+    </div>
+  </div>
+
+  <!-- ======= PRO ======= -->
+  <div id="upgradeModal" class="sheet-wrap hidden" onclick="if(event.target===this) closeUpgrade()">
+    <div class="sheet sheet-narrow" role="dialog" aria-modal="true" aria-labelledby="upgradeTitle">
+      <header class="sheet-head">
+        <div><h2 id="upgradeTitle">SursumAI Pro</h2><p class="muted" id="upgradeSub">Run models beyond this computer.</p></div>
+        <button class="icon-btn" onclick="closeUpgrade()" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </header>
+      <div class="sheet-body">
+        <div id="upgradeOffer">
+          <ul class="feature-list">
+            <li><b>Your servers.</b> Add any machine you reach over SSH. SursumAI installs itself there and keeps a private tunnel.</li>
+            <li><b>Rented GPUs.</b> Connect Runpod, Vast.ai or Verda. A deploy rents the cheapest GPU that fits, under your hourly limit, and ends it when you delete it.</li>
+            <li><b>One URL for all of it.</b> A router can mix this computer, your servers and rented GPUs.</li>
+          </ul>
+          <div class="price"><b>$15</b><span>a month, or $120 a year. Cancel anytime.</span></div>
+          <a class="btn btn-primary btn-block" id="upgradeBuy" target="_blank" rel="noopener">Go Pro</a>
+          <div class="field">
+            <label for="licenseKey">Already subscribed? Paste the token from your account page</label>
+            <div class="inline-form"><input class="input" id="licenseKey" placeholder="sursum_pat_…" autocomplete="off" spellcheck="false"
+                     onkeydown="if(event.key==='Enter')connectAccount()">
+              <button class="btn" id="activateBtn" onclick="connectAccount()">Connect</button></div>
+            <p class="error-text hidden" id="licenseError"></p>
+          </div>
         </div>
-        <p class="upgrade-error hidden" id="licenseError"></p>
-      </div>
-
-      <div id="upgradeActive" class="hidden">
-        <div class="upgrade-active-badge">Pro is active on this machine</div>
-        <p class="upgrade-note" id="licensedTo"></p>
-        <p class="upgrade-note">The same account works on your other computers: paste the same token there.</p>
-        <button class="btn btn-ghost" onclick="disconnectAccount()">Sign this machine out</button>
+        <div id="upgradeActive" class="hidden">
+          <div class="notice notice-good">Pro is active on this computer.</div>
+          <p class="muted" id="licensedTo"></p>
+          <p class="muted">The same token works on your other computers.</p>
+          <button class="btn btn-ghost" onclick="disconnectAccount()">Sign this computer out of Pro</button>
+        </div>
       </div>
     </div>
   </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <!-- ======= DEPLOY DETAIL MODAL ======= -->
-  <div id="detailModal" class="overlay hidden" onclick="if(event.target===this) closeDetail()">
-    <div class="modal detail-modal glass">
-      <div class="detail-head">
-        <div>
-          <h3 id="detailTitle">Deployment</h3>
-          <p class="modal-sub" id="detailSub">—</p>
-        </div>
-        <button class="modal-close" onclick="closeDetail()" aria-label="Close">✕</button>
-      </div>
-
-      <div class="tabs">
-        <button class="tab active" data-tab="metrics" onclick="switchTab('metrics')">Metrics</button>
-        <button class="tab" data-tab="test" onclick="switchTab('test')">Test</button>
-        <button class="tab" data-tab="code" onclick="switchTab('code')">Code</button>
-      </div>
-
-      <!-- ===== Metrics ===== -->
-      <div id="tab-metrics" class="tab-pane active">
-        <div class="kv-row">
-          <span class="status" id="detailStatus"><span class="dot"></span>—</span>
-          <code class="url" id="detailUrl">—</code>
-          <button class="btn btn-ghost btn-sm" onclick="copyUrl(document.getElementById('detailUrl').textContent)">Copy</button>
-        </div>
-
-        <div class="metrics-grid" id="detailMetricsGrid"></div>
-        <div class="spark-row">
-          <span class="spark-label">Output tokens / s</span>
-          <span id="detailSpark"></span>
-        </div>
-      </div>
-
-      <!-- ===== Test (playground) ===== -->
-      <div id="tab-test" class="tab-pane">
-        <div class="play-area">
-          <div class="play-head">
-            <span class="play-hint">The model remembers this conversation (KV cache). New chat clears its memory.</span>
-            <button class="btn btn-ghost play-clear" onclick="clearPlay()">New chat</button>
-          </div>
-          <div id="playMessages" class="play-messages">
-            <div class="play-empty">Send a message to test this model.</div>
-          </div>
-          <div class="play-input-row">
-            <input type="file" id="playImageInput" accept="image/*" hidden
-              onchange="attachPlayImage(event)">
-            <div class="play-attach-col">
-              <button class="btn btn-ghost play-attach" id="playAttach" onclick="pickPlayImage()"
-                title="Attach an image (vision models)" disabled>Image</button>
-              <div id="playImagePreview" class="play-image-preview hidden">
-                <img id="playImageThumb" alt="attached image">
-                <button class="play-image-remove" onclick="removePlayImage()" title="Remove image">✕</button>
-              </div>
-            </div>
-            <textarea id="playInput" class="input play-input" rows="2" placeholder="Type a message…"
-              onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendPlay()}" disabled></textarea>
-            <label class="nothink" title="Ask the model to skip its reasoning: faster, worse at maths">
-              <input type="checkbox" id="playNoThink"> Fast
-            </label>
-            <button class="btn btn-primary" id="playSend" onclick="sendPlay()" disabled>Send</button>
-            <button class="btn btn-danger play-stop hidden" id="playStop" onclick="stopPlay()">Stop</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- ===== Code ===== -->
-      <div id="tab-code" class="tab-pane">
-        <div class="code-tabs">
-          <button class="code-tab active" data-lang="python" onclick="switchLang('python')">Python</button>
-          <button class="code-tab" data-lang="js" onclick="switchLang('js')">JavaScript</button>
-          <button class="code-tab" data-lang="curl" onclick="switchLang('curl')">curl</button>
-        </div>
-        <div class="code-block-wrap">
-          <button class="code-copy" onclick="copySnippet()">Copy</button>
-          <pre class="code-block" id="codeBlock"></pre>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ======= POOL MODAL ======= -->
-  <div id="poolModal" class="overlay hidden" onclick="if(event.target===this) closePoolModal()">
-    <div class="modal glass">
-      <div class="modal-head">
-        <div>
-          <h3>New pool</h3>
-          <p class="modal-sub">A pool routes each message to the right model automatically.</p>
-        </div>
-        <button class="modal-close" onclick="closePoolModal()" aria-label="Close">✕</button>
-      </div>
-      <div class="field">
-        <label>Pool name</label>
-        <input id="p_name" class="input" placeholder="e.g. Default" autocomplete="off" />
-      </div>
-      <div class="field">
-        <label>Models <span class="opt">(2+, cheapest first — escalation goes down this list)</span></label>
-        <div id="p_models" class="pool-models"></div>
-        <button type="button" class="btn btn-ghost pool-add" onclick="addPoolModel()">+ Add model</button>
-      </div>
-      <div class="field">
-        <label>Judge <span class="opt">(optional: decides routing; uses first model if empty)</span></label>
-        <select id="p_judge" class="input"><option value="">—</option></select>
-      </div>
-      <div class="field">
-        <label>Mode <span class="opt">(how the pool routes)</span></label>
-        <select id="p_mode" class="input">
-          <option value="escalation">Escalation: weak answers, judge escalates to strong</option>
-          <option value="classifier">Classifier: judge picks the best model for each question</option>
-          <option value="advisor">Advisor: instant answer, judge in background</option>
-          <option value="stage">Stage: rules only, no judge (fastest)</option>
-          <option value="round_robin">Round-robin: alternate models</option>
-        </select>
-      </div>
-      <button id="poolBtnSubmit" class="btn btn-primary" style="width:100%" onclick="createPool()">Create pool</button>
-    </div>
-  </div>
-
-  <!-- ======= LOGS MODAL ======= -->
-  <div id="logsModal" class="overlay hidden" onclick="if(event.target===this) closeLogs()">
-    <div class="modal logs-modal glass">
-      <div class="logs-head">
-        <h3 id="logsTitle">Logs</h3>
-        <div class="logs-actions">
-          <button class="btn" onclick="refreshLogs()">Refresh</button>
-          <button class="btn btn-ghost" onclick="closeLogs()">Close</button>
-        </div>
-      </div>
-      <pre id="logsContent" class="logs-content">Loading…</pre>
-    </div>
-  </div>
-
   <script src="/app.js"></script>
+  <script src="/deployments.js"></script>
+  <script src="/wizard.js"></script>
+  <script src="/workspace.js"></script>
 </body>
 </html>
