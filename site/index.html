@@ -13,8 +13,8 @@
 <body>
 
 <svg width="0" height="0" style="position:absolute">
-  <symbol id="mark" viewBox="0 0 800 800"><rect width="800" height="800" rx="180" fill="#0a2540"/><g fill="#fff"><rect x="208" y="130" width="404" height="105" rx="36"/><rect x="208" y="130" width="118" height="238" rx="36"/><rect x="340" y="368" width="120" height="105" rx="22"/><rect x="496" y="474" width="118" height="238" rx="36"/><rect x="208" y="606" width="406" height="106" rx="36"/></g></symbol>
-  <symbol id="markhero" viewBox="0 0 800 800"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8f88ff"/><stop offset=".55" stop-color="#635bff"/><stop offset="1" stop-color="#0a2540"/></linearGradient></defs><rect width="800" height="800" rx="190" fill="url(#g)"/><g fill="#fff"><rect x="208" y="130" width="404" height="105" rx="36"/><rect x="208" y="130" width="118" height="238" rx="36"/><rect x="340" y="368" width="120" height="105" rx="22"/><rect x="496" y="474" width="118" height="238" rx="36"/><rect x="208" y="606" width="406" height="106" rx="36"/></g></symbol>
+  <symbol id="mark" viewBox="0 0 800 800"><rect width="800" height="800" rx="180" fill="#0a2540"/><path d="M208 384A192 192 0 0 1 592 384Z" fill="#8f88ff"/><rect x="160" y="440" width="480" height="64" rx="32" fill="#fff"/><rect x="248" y="544" width="304" height="64" rx="32" fill="#fff" opacity=".5"/></symbol>
+  <symbol id="markhero" viewBox="0 0 800 800"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8f88ff"/><stop offset=".55" stop-color="#635bff"/><stop offset="1" stop-color="#0a2540"/></linearGradient></defs><rect width="800" height="800" rx="190" fill="url(#g)"/><path d="M208 384A192 192 0 0 1 592 384Z" fill="#fff"/><rect x="160" y="440" width="480" height="64" rx="32" fill="#fff"/><rect x="248" y="544" width="304" height="64" rx="32" fill="#fff" opacity=".55"/></symbol>
 </svg>
 
 <nav class="nav">
@@ -33,7 +33,7 @@
   <p class="lead">Open models on your own machine, behind an OpenAI API.</p>
   <p class="lead2">Pick a model, press Deploy, call it at <code>localhost:8001/v1</code>.</p>
   <button class="cta" data-cta><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l6-5-6-5M12 19h8"/></svg><span>Copy the install command</span></button>
-  <p class="cmd">$ <b>curl -fsSL https://github.com/Ga0512/SursumAI/raw/v1.0.36/install.sh | bash</b></p>
+  <p class="cmd">$ <b>curl -fsSL https://github.com/Ga0512/SursumAI/raw/v1.0.37/install.sh | bash</b></p>
   <p class="fine">Free and open source · macOS, Linux, Windows with WSL · your GPU used when there is one</p>
 </header>
 
@@ -258,9 +258,9 @@ reply = client.chat.completions.<span class="f">create</span>(
 
 <section class="end reveal" id="install">
   <h2>run it yourself.</h2>
-  <div class="term" data-copy="curl -fsSL https://github.com/Ga0512/SursumAI/raw/v1.0.36/install.sh | bash">
+  <div class="term" data-copy="curl -fsSL https://github.com/Ga0512/SursumAI/raw/v1.0.37/install.sh | bash">
     <div class="term-bar"><i></i><i></i><i></i><button class="term-copy" onclick="copyInstall(this)" aria-label="Copy the install command"><span>Copy</span></button></div>
-    <pre>$ <b>curl -fsSL https://github.com/Ga0512/SursumAI/raw/v1.0.36/install.sh | bash</b></pre>
+    <pre>$ <b>curl -fsSL https://github.com/Ga0512/SursumAI/raw/v1.0.37/install.sh | bash</b></pre>
   </div>
   <p class="install-note">Linux, macOS, or Windows with WSL (open Ubuntu, not PowerShell). Run <code>sursumai</code> and it opens
     <code>http://localhost:3000</code>; create your account there and deploy your first model.<br>

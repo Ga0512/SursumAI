@@ -591,7 +591,14 @@ class Store:
         row = self._conn.execute(
             "SELECT status, error FROM deploys WHERE id = ?", (deploy.id,)
         ).fetchone()
-        changed = row is None or (row["status"], row["error"]) != (deploy.status, deploy.error)
+        if row is None:
+            # Deleted while something still held it: the task watching a
+            # start writes the outcome when the runtime gives up, and an
+            # upsert here brought the deploy back as a "failed" ghost minutes
+            # after the person deleted it (seen with a vLLM deploy deleted
+            # while it downloaded). Rows are born in create(), never here.
+            return
+        changed = (row["status"], row["error"]) != (deploy.status, deploy.error)
         self._upsert(deploy)
         if changed:
             self.record_event(deploy.id, deploy.user_id, deploy.status, deploy.error)

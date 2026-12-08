@@ -189,3 +189,22 @@ def test_the_history_needs_a_session_not_an_api_key(client):
     key = client.post("/api-keys", json={"name": "k"}, headers=_head(token)).json()["key"]
     assert client.get(f"/deploys/{deploy_id}/events",
                       headers=_head(key)).status_code == 403
+
+
+def test_a_deleted_deploy_stays_deleted(tmp_path):
+    """The task watching a start keeps its own copy of the deploy and writes
+    the outcome when the runtime gives up. Deleted in the meantime, the deploy
+    came back as a "failed" ghost: update() was an upsert."""
+    store = _store(tmp_path)
+    deploy = store.create(_spec(), "u1")
+    deploy.status = DeployState.PROVISIONING
+    store.update(deploy)
+    store.delete(deploy.id)
+
+    deploy.status = DeployState.FAILED       # the late write
+    deploy.error = "did not start in time"
+    store.update(deploy)
+
+    assert store.get(deploy.id) is None
+    assert store.list("u1") == []
+    assert store.list_events(deploy.id) == []
