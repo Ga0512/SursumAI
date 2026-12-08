@@ -112,7 +112,33 @@ function revealOnScroll() {
   targets.forEach((t) => { t.classList.add("reveal"); seen.observe(t); });
 }
 
+/* The GPU-finder card: each option shows its own example quote. Example
+   numbers only; the real dashboard reads prices live from the provider. */
+const QUOTES = {
+  local:  ["Runs", "on the GPU you already have", "Costs", "nothing per hour", "Deploy"],
+  runpod: ["Rents", "A40 (48 GB), Secure Cloud, $0.44/h", "Lasts", "about 113 h of your $50.00", "Rent and deploy"],
+  vast:   ["Rents", "RTX A6000 (48 GB), verified host, $0.38/h", "Lasts", "about 131 h of your $50.00", "Rent and deploy"],
+  verda:  ["Rents", "RTX A6000 (48 GB), $0.49/h", "Lasts", "about 102 h of your $50.00", "Rent and deploy"],
+};
+
+function quoteSwitcher() {
+  const card = document.querySelector(".mock-quote");
+  if (!card) return;
+  const opts = card.querySelectorAll(".mq-opt[data-where]");
+  const slot = (k) => card.querySelector(`[data-q="${k}"]`);
+  opts.forEach((opt) => opt.addEventListener("click", () => {
+    const q = QUOTES[opt.dataset.where];
+    if (!q) return;
+    opts.forEach((o) => {
+      o.classList.toggle("mq-opt-on", o === opt);
+      o.setAttribute("aria-pressed", String(o === opt));
+    });
+    ["k2", "v2", "k3", "v3", "btn"].forEach((k, i) => { slot(k).textContent = q[i]; });
+  }));
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   startHeroRotator();
   revealOnScroll();
+  quoteSwitcher();
 });

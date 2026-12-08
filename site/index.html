@@ -303,7 +303,7 @@ client.chat.completions.create(
           </ul>
         </div>
 
-        <div class="mock mock-quote" aria-hidden="true">
+        <div class="mock mock-quote">
           <div class="mock-quote-head">Deploy a model</div>
           <div class="mq-field">
             <span class="mq-label">Model</span>
@@ -311,19 +311,19 @@ client.chat.completions.create(
           </div>
           <div class="mq-field">
             <span class="mq-label">Where</span>
-            <span class="mq-where">
-              <span class="mq-opt">This machine</span>
-              <span class="mq-opt mq-opt-on"><img src="logos/runpod.svg" alt="" class="mq-logo" /></span>
-              <span class="mq-opt"><img src="logos/vastai.svg" alt="" class="mq-logo" /></span>
-              <span class="mq-opt"><img src="logos/verda.svg" alt="" class="mq-logo" /></span>
+            <span class="mq-where" role="group" aria-label="Where to run it">
+              <button type="button" class="mq-opt" data-where="local" aria-pressed="false">This machine</button>
+              <button type="button" class="mq-opt mq-opt-on" data-where="runpod" aria-pressed="true"><img src="logos/runpod.svg" alt="Runpod" class="mq-logo" /></button>
+              <button type="button" class="mq-opt" data-where="vast" aria-pressed="false"><img src="logos/vastai.svg" alt="Vast.ai" class="mq-logo" /></button>
+              <button type="button" class="mq-opt" data-where="verda" aria-pressed="false"><img src="logos/verda.svg" alt="Verda" class="mq-logo" /></button>
             </span>
           </div>
-          <dl class="mq-facts">
+          <dl class="mq-facts" aria-live="polite">
             <div><dt>Needs</dt><dd>25 GB of VRAM, 80 GB of disk, CUDA 13</dd></div>
-            <div><dt>Rents</dt><dd>A40 (48 GB), Secure Cloud, $0.44/h</dd></div>
-            <div><dt>Lasts</dt><dd>about 113 h of your $50.00</dd></div>
+            <div><dt data-q="k2">Rents</dt><dd data-q="v2">A40 (48 GB), Secure Cloud, $0.44/h</dd></div>
+            <div><dt data-q="k3">Lasts</dt><dd data-q="v3">about 113 h of your $50.00</dd></div>
           </dl>
-          <div class="mq-actions"><span class="mq-btn">Rent and deploy</span></div>
+          <div class="mq-actions"><span class="mq-btn" data-q="btn">Rent and deploy</span></div>
           <div class="mq-example">Example quote &mdash; prices are read live from the provider.</div>
         </div>
       </div>

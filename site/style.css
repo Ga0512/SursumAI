@@ -1491,6 +1491,10 @@ a.btn { text-decoration: none; }
 .mq-opt { display: grid; place-items: center; height: 40px; border: 1px solid #1d4166;
   border-radius: var(--r); font-size: 0.72rem; color: #b6c3d6; background: #0a2540; padding: 0 8px; }
 .mq-opt-on { border-color: #8a84ff; box-shadow: 0 0 0 3px rgba(138, 132, 255, 0.25); }
+button.mq-opt { font-family: inherit; cursor: pointer; transition: border-color 0.12s ease, background 0.12s ease; }
+button.mq-opt:hover { border-color: #5f7fa6; background: #0f2f52; }
+button.mq-opt:focus-visible { outline: 2px solid #a5a0ff; outline-offset: 2px; }
+button.mq-opt-on:hover { border-color: #8a84ff; }
 .mq-logo { max-width: 100%; max-height: 16px; display: block; }
 .mq-facts { display: grid; gap: 10px; }
 .mq-facts > div { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: var(--s3);
