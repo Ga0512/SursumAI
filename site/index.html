@@ -1,578 +1,285 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SursumAI — run open models on your own machine</title>
-  <meta name="description" content="Run open-weight models on your own hardware and get an OpenAI-compatible URL. Free and open source; Pro deploys to your servers over SSH and rents the right GPU on Runpod, Vast.ai or Verda." />
-  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
-  <link rel="stylesheet" href="style.css" />
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SursumAI — run open models on your own machine</title>
+<meta name="description" content="Run open-weight models on your own hardware and get an OpenAI-compatible URL. Free and open source; Pro deploys to your servers over SSH and rents the right GPU on Runpod, Vast.ai or Verda.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&family=Plus+Jakarta+Sans:ital,wght@0,700;0,800;1,800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="landing.css">
 </head>
 <body>
-  <div class="bg"></div>
 
-  <main id="landing">
-    <nav class="nav">
-      <span class="logo"><svg class="logo-mark" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800"><rect width="800" height="800" fill="#070228"/><g fill="#fff"><rect x="208" y="130" width="404" height="105" rx="36"/><rect x="208" y="130" width="118" height="238" rx="36"/><rect x="340" y="368" width="120" height="105" rx="22"/><rect x="496" y="474" width="118" height="238" rx="36"/><rect x="208" y="606" width="406" height="106" rx="36"/></g></svg>SursumAI</span>
-      <div class="site-links">
-        <a class="btn btn-ghost" href="/docs.html">Docs</a>
-        <a class="btn btn-ghost" href="#mac">Speed</a>
-        <a class="btn btn-ghost" href="#gpus">GPUs</a>
-        <a class="btn btn-ghost" href="#why">Why</a>
-        <a class="btn btn-ghost" href="#pricing">Pricing</a>
-        <a class="btn btn-ghost" href="/#calculator">Calculator</a>
-        <a class="btn btn-ghost" href="https://github.com/Ga0512/SursumAI" target="_blank" rel="noopener">GitHub</a>
-        <a class="btn btn-primary" href="#install">Install</a>
-      </div>
-    </nav>
-    <div class="hero">
-      <h1>
-        Run <span class="rotator" id="rotator"><img class="rotator-logo" id="rotatorLogo" src="https://avatars.githubusercontent.com/u/141221163?s=80" alt="" /><span class="rotator-name" id="rotatorName">Qwen</span><span class="caret" aria-hidden="true"></span></span><br />
-        on <span class="hl">your own machine</span>
-      </h1>
-      <p class="sub">
-        Swap <code>api.openai.com</code> for <code>localhost</code>.<br />
-        One command. Your hardware, your data, no bill per token.
-      </p>
-      <div class="term" data-copy="curl -fsSL https://github.com/Ga0512/SursumAI/raw/v1.0.36/install.sh | bash">
-        <div class="term-bar">
-          <span class="term-dots"><i></i><i></i><i></i></span>
-          <span class="term-name">bash</span>
-          <button class="term-copy" onclick="copyInstall(this)" aria-label="Copy the install command">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9V5.5A1.5 1.5 0 0 1 10.5 4h8A1.5 1.5 0 0 1 20 5.5v8a1.5 1.5 0 0 1-1.5 1.5H15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="4" y="9" width="11" height="11" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
-            <span>Copy</span>
-          </button>
-        </div>
-        <pre class="term-body"><span class="term-prompt">$</span> <span class="term-cmd">curl</span> <span class="term-flag">-fsSL</span> <span class="term-url">https://github.com/Ga0512/SursumAI/raw/v1.0.36/install.sh</span> <span class="term-pipe">|</span> <span class="term-cmd">bash</span></pre>
-      </div>
-      </div>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="mark" viewBox="0 0 800 800"><rect width="800" height="800" rx="180" fill="#0a2540"/><g fill="#fff"><rect x="208" y="130" width="404" height="105" rx="36"/><rect x="208" y="130" width="118" height="238" rx="36"/><rect x="340" y="368" width="120" height="105" rx="22"/><rect x="496" y="474" width="118" height="238" rx="36"/><rect x="208" y="606" width="406" height="106" rx="36"/></g></symbol>
+  <symbol id="markhero" viewBox="0 0 800 800"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8f88ff"/><stop offset=".55" stop-color="#635bff"/><stop offset="1" stop-color="#0a2540"/></linearGradient></defs><rect width="800" height="800" rx="190" fill="url(#g)"/><g fill="#fff"><rect x="208" y="130" width="404" height="105" rx="36"/><rect x="208" y="130" width="118" height="238" rx="36"/><rect x="340" y="368" width="120" height="105" rx="22"/><rect x="496" y="474" width="118" height="238" rx="36"/><rect x="208" y="606" width="406" height="106" rx="36"/></g></symbol>
+</svg>
 
-    <div class="stats-strip">
-      <div><b>1</b><span>command to install</span></div>
-      <div><b>0</b><span>bytes of your prompts leaving</span></div>
-      <div><b>4</b><span>Python packages, all pinned</span></div>
-      <div><b>MIT</b><span>the whole app, on GitHub</span></div>
+<nav class="nav">
+  <a class="brand" href="#top"><svg><use href="#mark"/></svg>SursumAI</a>
+  <a class="link" href="#how">How it works</a>
+  <a class="link" href="#where">Where it runs</a>
+  <a class="link" href="#pro">Pro</a>
+  <a class="link" href="#pricing">Pricing</a>
+  <a class="link" href="#faq">FAQ</a>
+  <a class="link" href="docs.html">Docs</a>
+  <a class="gh" href="https://github.com/Ga0512/SursumAI">GitHub</a>
+</nav>
+
+<header class="hero" id="top">
+  <h1>run it <svg class="icon"><use href="#markhero"/></svg> yourself.</h1>
+  <p class="lead">Open models on your own machine, behind an OpenAI API.</p>
+  <p class="lead2">Pick a model, press Deploy, call it at <code>localhost:8001/v1</code>.</p>
+  <button class="cta" data-cta><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l6-5-6-5M12 19h8"/></svg><span>Copy the install command</span></button>
+  <p class="cmd">$ <b>curl -fsSL https://github.com/Ga0512/SursumAI/raw/v1.0.36/install.sh | bash</b></p>
+  <p class="fine">Free and open source · macOS, Linux, Windows with WSL · your GPU used when there is one</p>
+</header>
+
+<section class="story" id="how" data-step="0">
+  <div class="pin">
+    <div class="caps">
+      <div class="cap c0"><h2>Pick a model</h2><p>Qwen, Llama, Mistral, DeepSeek, or any Hugging Face link.</p></div>
+      <div class="cap c1"><h2>Press Deploy</h2><p>The runtime, the GPU, the port and the keys are decided for you.</p></div>
+      <div class="cap c2"><h2>Change one line</h2><p>It speaks the OpenAI API. Your code keeps working.</p></div>
+      <div class="cap c3"><h2>Done</h2><p>Answers stream from your machine. Nothing you send leaves it.</p></div>
     </div>
-
-    <section class="landing-section" id="mac">
-      <span class="eyebrow">On a Mac</span>
-      <h2>A 35B model at 46 tokens a second</h2>
-      <p class="landing-sub">Qwen4 35B A3B, deployed with one click on a Mac and served at the
-        same OpenAI URL as everything else. It is a mixture of experts: 3B of its 35B
-        parameters work on each token, and the Mac&rsquo;s unified memory holds the rest.</p>
-
-      <div class="proof-grid">
-        <div class="mock mock-deploy" aria-hidden="true">
-          <div class="mock-deploy-head">
-            <div>
-              <div class="mock-title">unsloth/Qwen4-35B-A3B-GGUF</div>
-              <div class="mock-meta">llama.cpp &middot; Metal &middot; this Mac</div>
+    <div class="win">
+      <div class="bar"><i></i><i></i><i></i><span class="url">localhost:3000</span></div>
+      <div class="app">
+        <div class="side">
+          <div class="b"><svg><use href="#mark"/></svg>SursumAI</div>
+          <span>Overview</span><span class="on">Deployments <em>2</em></span><span>Playground</span><span>Router</span><span>Machines</span>
+          <small>DEVELOPERS</small><span>API keys</span><span>Settings</span>
+        </div>
+        <div class="main">
+          <!-- 0: pick -->
+          <div class="scene s0">
+            <h3>Deployments</h3><p class="sub">Every model you have running, and where.</p>
+            <div class="rows">
+              <div class="row"><div><b>Qwen3 1.7B</b><small>llama.cpp · this Mac</small></div><span class="pill">Running</span><small>58 tok/s</small></div>
+              <div class="row"><div><b>Qwen3 0.6B</b><small>llama.cpp · this Mac</small></div><span class="pill">Running</span><small>112 tok/s</small></div>
             </div>
-            <span class="pill pill-ok"><i></i>Healthy</span>
-          </div>
-          <div class="mock-speed">
-            <b>46</b><span>tokens / s</span>
-          </div>
-          <svg class="spark" viewBox="0 0 300 60" preserveAspectRatio="none">
-            <path class="spark-fill" d="M0 52 L0 40 C 20 30, 35 22, 50 20 S 80 14, 100 16 S 140 12, 160 13 S 200 10, 220 12 S 260 9, 280 11 L300 10 L300 52 Z"/>
-            <path class="spark-line" d="M0 40 C 20 30, 35 22, 50 20 S 80 14, 100 16 S 140 12, 160 13 S 200 10, 220 12 S 260 9, 280 11 L300 10"/>
-          </svg>
-          <dl class="mock-rows">
-            <div><dt>Endpoint</dt><dd><code>localhost:8001/v1</code></dd></div>
-            <div><dt>Weights</dt><dd>split GGUF, every part in one folder</dd></div>
-            <div><dt>Downloaded</dt><dd>with progress in the log, every 15 s</dd></div>
-          </dl>
-        </div>
-
-        <div class="mock mock-chat" aria-hidden="true">
-          <div class="mock-chat-bar"><span class="term-dots"><i></i><i></i><i></i></span><span>Playground</span></div>
-          <div class="mock-chat-body">
-            <div class="bubble bubble-user">Summarise this clause in two lines: who pays, and when.</div>
-            <div class="bubble bubble-ai">
-              <span class="bubble-tag">Qwen4-35B-A3B</span>
-              The supplier pays the shipping on every order over $500; below that the buyer
-              pays it. The invoice is due 30 days after delivery, not after the order.
+            <div class="shade"></div>
+            <div class="sheet">
+              <h4>New deployment</h4>
+              <div class="steps"><span class="on">Model</span><span>Where</span><span>Settings</span><span>Review</span></div>
+              <div class="chips"><span class="on">Qwen</span><span>Llama</span><span>Mistral</span><span>DeepSeek</span><span>Kimi</span><span>Any link</span></div>
+              <div class="opt"><i></i><b>Qwen3 8B</b><small>5.0 GB</small></div>
+              <div class="opt"><i></i><b>Qwen3.8 27B</b><small>16.8 GB</small></div>
+              <div class="opt pick"><i></i><b>Qwen4 35B A3B</b><small>22.0 GB</small></div>
+              <div class="opt"><i></i><b>Qwen3 0.6B</b><small>0.5 GB</small></div>
+              <p class="fit">Fits this Mac: 3B of its 35B parameters work on each token.</p>
+              <div class="foot"><span class="btn">Continue</span></div>
             </div>
-            <div class="mock-chat-foot"><span class="pill pill-soft">46 tok/s</span><span>streamed &middot; nothing left the machine</span></div>
+            <div class="cursor"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 2-3 6z" fill="#0a2540" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg></div>
           </div>
-        </div>
-      </div>
-      <p class="bench-caveat">Generation speed on a Mac, through SursumAI&rsquo;s llama.cpp runtime.
-        It moves with the chip, the quantization and the length of the answer &mdash; the
-        dashboard shows the live figure for yours.</p>
-    </section>
+          <!-- 1: deploy -->
+          <div class="scene s1">
+            <h3>Deployments</h3><p class="sub">Every model you have running, and where.</p>
+            <div class="shade"></div>
+            <div class="sheet">
+              <h4>Deploying Qwen4 35B A3B</h4>
+              <p class="sub" style="color:var(--muted);font-size:13px;margin:4px 0 18px">You can close this. It keeps going.</p>
+              <div class="prog">
+                <div class="ps done"><i></i><div>Check the machine<small>memory, disk, port 9002 free</small></div></div>
+                <div class="ps now"><i></i><div>Download the model<small id="dl">12.3 GB of 22.0 GB</small><div class="meter"><b></b></div></div></div>
+                <div class="ps later"><i></i><div>Start the server<small>llama.cpp · Metal</small></div></div>
+                <div class="ps later"><i></i><div>Ready</div></div>
+              </div>
+              <div class="orb"></div>
+            </div>
+          </div>
+          <!-- 2: code -->
+          <div class="scene s2">
+            <div class="dhead"><h3>Qwen4 35B A3B</h3><span class="pill">Running</span></div>
+            <p class="sub">llama.cpp · this Mac · deployed 2 min ago</p>
+            <div class="tabs"><span>Overview</span><span>Playground</span><span class="on">Code</span><span>Logs</span><span>Activity</span><span>Config</span></div>
+            <div class="code"><span class="copy">Copy</span><span class="k">from</span> openai <span class="k">import</span> OpenAI
 
-    <div class="landing-section" id="code">
-      <span class="eyebrow">Drop-in</span>
-      <h2>Your code does not change</h2>
-      <p class="landing-sub">It speaks the OpenAI API. Point it at your own machine and
-        carry on.</p>
-      <div class="code-compare">
-        <div class="code-col">
-          <div class="code-head">Before</div>
-          <pre><code>client = OpenAI(
-    base_url=<span class="was">"https://api.openai.com/v1"</span>,
-    api_key=<span class="was">"sk-proj-..."</span>,
+client = <span class="f">OpenAI</span>(
+    base_url=<span class="s hl">"http://localhost:8001/v1"</span>,
+    api_key=<span class="s">"sk-sursum-…"</span>,
 )
-
-client.chat.completions.create(
-    model=<span class="was">"gpt-4o-mini"</span>,
-    messages=[...],
-)</code></pre>
-        </div>
-        <div class="code-col code-col-now">
-          <div class="code-head">After</div>
-          <pre><code>client = OpenAI(
-    base_url=<span class="now">"http://localhost:8001/v1"</span>,
-    api_key=<span class="now">"sk-sursum-..."</span>,
+reply = client.chat.completions.<span class="f">create</span>(
+    model=<span class="s">"unsloth/Qwen4-35B-A3B-GGUF"</span>,
+    messages=[{<span class="s">"role"</span>: <span class="s">"user"</span>, <span class="s">"content"</span>: <span class="s">"Hi"</span>}],
 )
-
-client.chat.completions.create(
-    model=<span class="now">"Qwen/Qwen3-8B-GGUF"</span>,
-    messages=[...],
-)</code></pre>
-        </div>
-      </div>
-      <p class="code-note">Streaming, JSON schema, vision, tools — the same fields you
-        already send. <a href="/docs.html#api">See the API docs &rarr;</a></p>
-    </div>
-
-    <div class="hero-diagram">
-      <svg viewBox="0 0 900 300" role="img" aria-label="Your app talks to one URL; SursumAI runs the models on your own machines">
-        <defs>
-          <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-            <path d="M0 0 L10 5 L0 10 z" fill="currentColor"/>
-          </marker>
-        </defs>
-        <g class="dg-edge" marker-end="url(#arrow)">
-          <path d="M196 90 H330"/>
-          <path d="M196 150 H330"/>
-          <path d="M196 210 H330"/>
-          <path d="M570 150 H700"/>
-          <path d="M570 150 C 640 150, 650 70, 700 70"/>
-          <path d="M570 150 C 640 150, 650 230, 700 230"/>
-        </g>
-
-        <g class="dg-box dg-muted">
-          <rect x="20" y="62" width="176" height="56" rx="12"/>
-          <text x="108" y="95">Your app</text>
-          <rect x="20" y="122" width="176" height="56" rx="12"/>
-          <text x="108" y="155">Scripts, agents</text>
-          <rect x="20" y="182" width="176" height="56" rx="12"/>
-          <text x="108" y="215">Your team</text>
-        </g>
-
-        <g class="dg-box dg-main">
-          <rect x="330" y="62" width="240" height="176" rx="16"/>
-          <text x="450" y="104" class="dg-title">SursumAI</text>
-          <text x="450" y="134" class="dg-url">localhost:8001/v1</text>
-          <text x="450" y="170">one key &middot; OpenAI API</text>
-          <text x="450" y="196">router &middot; metrics &middot; logs</text>
-        </g>
-
-        <g class="dg-box dg-soft">
-          <rect x="700" y="42" width="180" height="56" rx="12"/>
-          <text x="790" y="75">This machine</text>
-          <rect x="700" y="122" width="180" height="56" rx="12"/>
-          <text x="790" y="155">Your GPU server</text>
-          <rect x="700" y="202" width="180" height="56" rx="12"/>
-          <text x="790" y="235">A rented GPU</text>
-        </g>
-
-        <text x="635" y="128" class="dg-note">SSH tunnel</text>
-      </svg>
-      <p class="hero-diagram-note">Nothing you send leaves your machines. Swap the GPU,
-        add another one, and the URL your code calls stays the same.</p>
-    </div>
-
-
-    <section class="landing-section" id="how">
-      <h2>Five steps, one URL.</h2>
-      <p class="landing-sub">From a model name to an API your code already knows how to call.</p>
-      <div class="flow">
-        <div class="flow-card">
-          <div class="flow-top"><span class="flow-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></span><span class="flow-num">01</span></div>
-          <h3>Deploy</h3>
-          <p>Pick a model, press Deploy. GPU, runtime, port and keys are decided for you.</p>
-        </div>
-        <div class="flow-card">
-          <div class="flow-top"><span class="flow-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V9m6 10V5m6 14v-7m4 7H2"/></svg></span><span class="flow-num">02</span></div>
-          <h3>Watch</h3>
-          <p>Tokens per second, memory and logs, live. Failures come with one sentence.</p>
-        </div>
-        <div class="flow-card">
-          <div class="flow-top"><span class="flow-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v10H9l-4 4z"/></svg></span><span class="flow-num">03</span></div>
-          <h3>Try</h3>
-          <p>A playground on the real endpoint, images included.</p>
-        </div>
-        <div class="flow-card">
-          <div class="flow-top"><span class="flow-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8l-4 4 4 4m8-8l4 4-4 4M14 5l-4 14"/></svg></span><span class="flow-num">04</span></div>
-          <h3>Call</h3>
-          <p>Python, JavaScript and curl, filled in with your URL and key.</p>
-        </div>
-        <div class="flow-card">
-          <div class="flow-top"><span class="flow-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l6-6 4 4 6-6m0 0h-5m5 0v5"/></svg></span><span class="flow-num">05</span></div>
-          <h3>Grow</h3>
-          <p>Too big for this machine? Your server over SSH, or a rented GPU.</p>
-        </div>
-      </div>
-    </section>
-    <div class="landing-section step-section">
-      <div class="step-copy">
-        <span class="step-label">Step 1 &middot; Deploy</span>
-        <h2>Deploy without knowing any of it</h2>
-        <p>Pick a model, press Deploy. The GPU, the runtime, the port and the keys are
-          decided for you — the decisions you would otherwise take alone, at 2am.</p>
-        <a class="btn btn-ghost" href="/docs.html#start">Quick start &rarr;</a>
-      </div>
-      <div class="step-shot">
-        <img src="screenshots/02-dashboard.png" alt="The dashboard listing deployments with their status" loading="lazy" />
-      </div>
-    </div>
-
-    <div class="landing-section step-section step-flip">
-      <div class="step-copy">
-        <span class="step-label">Step 2 &middot; Watch</span>
-        <h2>Watch it like a service, not a script</h2>
-        <p>Tokens per second, memory, logs. When something dies, the card says what
-          happened in one sentence and what to press.</p>
-        <a class="btn btn-ghost" href="/docs.html#trouble">When something breaks &rarr;</a>
-      </div>
-      <div class="step-shot">
-        <img src="screenshots/03-detail-metrics.png" alt="Live metrics for a running model" loading="lazy" />
-      </div>
-    </div>
-
-    <div class="landing-section step-section">
-      <div class="step-copy">
-        <span class="step-label">Step 3 &middot; Try</span>
-        <h2>Try it before your code does</h2>
-        <p>A playground on the real endpoint, images included. The reasoning folds away;
-          the answer does not.</p>
-        <a class="btn btn-ghost" href="/docs.html#thinking">Reasoning models &rarr;</a>
-      </div>
-      <div class="step-shot">
-        <img src="screenshots/04-playground.png" alt="The playground chatting with a deployed model" loading="lazy" />
-      </div>
-    </div>
-
-    <div class="landing-section step-section step-flip">
-      <div class="step-copy">
-        <span class="step-label">Step 4 &middot; Call</span>
-        <h2>Copy the snippet, not the concept</h2>
-        <p>Python, JavaScript and curl, already filled in with your URL and your key.</p>
-        <a class="btn btn-ghost" href="/docs.html#api">API docs &rarr;</a>
-      </div>
-      <div class="step-shot">
-        <img src="screenshots/07-code.png" alt="Ready-made code snippets for the deployed model" loading="lazy" />
-      </div>
-    </div>
-
-    <div class="landing-section step-section step-flip">
-      <div class="step-copy">
-        <span class="step-label">Step 5 &middot; Grow</span>
-        <h2>Too big for this machine?</h2>
-        <p>Paste the SSH line of any server and it installs itself there, behind a
-          private tunnel. Same dashboard, same key, same URL — your code never learns
-          the model moved. No server? <a href="#gpus">Rent one from the dashboard</a>.</p>
-        <a class="btn btn-ghost" href="/docs.html#machines">How machines work &rarr;</a>
-      </div>
-      <div class="step-shot">
-        <img src="screenshots/06-pool-modal.png" alt="A pool mixing models from different machines" loading="lazy" />
-      </div>
-    </div>
-
-
-    <section class="cloud-band" id="gpus">
-      <div class="cloud-inner">
-        <div class="cloud-copy">
-          <span class="eyebrow eyebrow-dark">Pro &middot; GPU finder</span>
-          <h2>Rent the right GPU from the dashboard.</h2>
-          <p class="cloud-lead">Connect your Runpod, Vast.ai or Verda account. SursumAI reads the
-            model&rsquo;s size, finds the cheapest GPU that fits, rents it, serves the model on
-            it &mdash; and the URL your code calls stays the same.</p>
-          <ul class="cloud-points">
-            <li><b>Sized to the model.</b> VRAM, disk and a driver new enough for the runtime are
-              checked before anything is rented, so you never pay for a card that cannot start it.</li>
-            <li><b>Your ceiling, your account.</b> Nothing above the hourly price you set, nothing
-              without an hour of balance. You pay the provider directly; we never touch the money.</li>
-            <li><b>Nothing left billing.</b> Delete the deploy and the GPU goes with it. A watchdog
-              ends any rental whose deploy is gone and stops all of them before your balance runs out.</li>
-            <li><b>vLLM or llama.cpp.</b> Safetensors run on vLLM; a GGUF runs on llama.cpp, which
-              also takes the older, cheaper cards vLLM cannot use.</li>
-          </ul>
-        </div>
-
-        <div class="mock mock-quote">
-          <div class="mock-quote-head">Deploy a model</div>
-          <div class="mq-field">
-            <span class="mq-label">Model</span>
-            <span class="mq-input">Qwen/Qwen3-8B</span>
+<span class="c"># streaming, JSON schema, vision and tools: the fields you already send</span></div>
+            <div class="kv"><div>Base URL<b>localhost:8001/v1</b></div><div>Model<b>Qwen4-35B-A3B</b></div><div>Key<b>sk-sursum-…</b></div></div>
           </div>
-          <div class="mq-field">
-            <span class="mq-label">Where</span>
-            <span class="mq-where" role="group" aria-label="Where to run it">
-              <button type="button" class="mq-opt" data-where="local" aria-pressed="false">This machine</button>
-              <button type="button" class="mq-opt mq-opt-on" data-where="runpod" aria-pressed="true"><img src="logos/runpod.svg" alt="Runpod" class="mq-logo" /></button>
-              <button type="button" class="mq-opt" data-where="vast" aria-pressed="false"><img src="logos/vastai.svg" alt="Vast.ai" class="mq-logo" /></button>
-              <button type="button" class="mq-opt" data-where="verda" aria-pressed="false"><img src="logos/verda.svg" alt="Verda" class="mq-logo" /></button>
-            </span>
+          <!-- 3: answer -->
+          <div class="scene s3">
+            <div class="dhead"><h3>Qwen4 35B A3B</h3><span class="pill">Running</span></div>
+            <div class="tabs"><span>Overview</span><span class="on">Playground</span><span>Code</span><span>Logs</span><span>Activity</span><span>Config</span></div>
+            <div class="chat">
+              <div class="msg me">Summarise this clause in two lines: who pays, and when.</div>
+              <div class="msg ai"><div class="who">Qwen4 35B A3B</div><span id="typed"></span><span class="caret"></span></div>
+              <div class="speed"><span><b>46</b> tok/s</span><span>streamed · nothing left the machine</span></div>
+            </div>
+            <div class="composer"><span>Message Qwen4 35B A3B…</span><span>Send</span></div>
           </div>
-          <dl class="mq-facts" aria-live="polite">
-            <div><dt>Needs</dt><dd>25 GB of VRAM, 80 GB of disk, CUDA 13</dd></div>
-            <div><dt data-q="k2">Rents</dt><dd data-q="v2">A40 (48 GB), Secure Cloud, $0.44/h</dd></div>
-            <div><dt data-q="k3">Lasts</dt><dd data-q="v3">about 113 h of your $50.00</dd></div>
-          </dl>
-          <div class="mq-actions"><span class="mq-btn" data-q="btn">Rent and deploy</span></div>
-          <div class="mq-example">Example quote &mdash; prices are read live from the provider.</div>
         </div>
       </div>
-
-      <div class="cloud-logos">
-        <span class="cloud-logos-label">Works with</span>
-        <img src="logos/runpod.svg" alt="Runpod" />
-        <img src="logos/vastai.svg" alt="Vast.ai" />
-        <img src="logos/verda.svg" alt="Verda" />
-      </div>
-      <p class="cloud-fine">Runpod, Vast.ai and Verda are trademarks of their owners, shown to say
-        SursumAI works with their APIs; no partnership or endorsement is implied. GPU renting
-        is part of <a href="#pricing">Pro</a>.</p>
-    </section>
-
-    <div class="landing-section" id="numbers">
-      <span class="eyebrow">Measured</span>
-      <h2>Numbers, and where they came from</h2>
-      <p class="landing-sub">No vendor slides. Three we kept coming back to:</p>
-      <div class="numbers numbers-3">
-        <div class="number">
-          <b>46 tok/s</b>
-          <span>Qwen4 35B A3B generating on a Mac, through the llama.cpp runtime &mdash; no
-            GPU server, no cloud</span>
-        </div>
-        <div class="number">
-          <b>1.9s</b>
-          <span>to pull six fields out of a 25 000-character document, four running at
-            once — Qwen3.8 27B on an RTX 6000 Ada</span>
-        </div>
-        <div class="number">
-          <b>5.9&times;</b>
-          <span>less output with reasoning off on the deployment: 1175 tokens became
-            176, same answer</span>
-        </div>
-      </div>
-      <p class="bench-caveat">Measured while building this, on a Mac and on rented GPUs. The cards,
-        the settings and the arithmetic that predicts them are in
-        <a href="/docs.html#models">the docs</a> — and the router benchmark, 100 GSM8K
-        problems with every answer checked, is
-        <a href="https://github.com/Ga0512/SursumAI/tree/main/bench" target="_blank" rel="noopener">in the repository</a>.</p>
     </div>
+    <div class="dots"><i></i><i></i><i></i><i></i></div>
+  </div>
+</section>
 
-    <div class="landing-section" id="why">
-      <span class="eyebrow">Why</span>
-      <h2>The hard way vs. this</h2>
-      <div class="versus">
-        <div class="versus-col versus-old">
-          <h3>Renting an API</h3>
-          <ul>
-            <li>Pay per token, forever</li>
-            <li>Your prompts leave the building</li>
-            <li>Prices and models change under you</li>
-          </ul>
-        </div>
-        <div class="versus-col versus-old">
-          <h3>Doing it yourself</h3>
-          <ul>
-            <li>A day of Docker, CUDA and VRAM maths</li>
-            <li>Out of memory at 2am</li>
-            <li>One model, one machine, no API</li>
-          </ul>
-        </div>
-        <div class="versus-col versus-new">
-          <h3>SursumAI</h3>
-          <ul>
-            <li>One command</li>
-            <li>An OpenAI URL and a key</li>
-            <li>Nothing leaves your machine</li>
-            <li>Too big for it? Rent a GPU &mdash; same URL</li>
-          </ul>
-        </div>
+<section class="sec reveal" id="where">
+  <h2>Runs on whatever you have.</h2>
+  <p class="sub">One dashboard, one key, one URL, wherever the model ends up.</p>
+  <div class="grid">
+    <div class="cell hero-cell"><h3>This computer</h3><div class="fmt">MAC · LINUX · WINDOWS (WSL)</div><p>One command installs it. The GPU is found and used on its own.</p></div>
+    <div class="cell"><h3>NVIDIA GPU</h3><div class="fmt">VLLM · DOCKER · NATIVE</div><p>vLLM when there is a card: the fastest way to serve many people.</p></div>
+    <div class="cell"><h3>No GPU at all</h3><div class="fmt">LLAMA.CPP · GGUF · METAL</div><p>Quantized models on the CPU, or on a Mac's unified memory.</p></div>
+    <div class="cell"><h3>Router</h3><div class="fmt">ESCALATION · CLASSIFIER · STAGE</div><p>Several models behind one name: the cheap one first, the strong one when it counts.</p></div>
+    <div class="cell"><h3>Your server<span class="tag">Pro</span></h3><div class="fmt">SSH · PRIVATE TUNNEL</div><p>Paste the ssh line. It installs itself there, with nothing opened on its network.</p></div>
+    <div class="cell"><h3>A rented GPU<span class="tag">Pro</span></h3><div class="fmt">RUNPOD · VAST.AI · VERDA</div><p>The cheapest card that fits, under your hourly ceiling, ended with the deploy.</p></div>
+  </div>
+  <div class="stats">
+    <div class="stat"><b>46 tok/s</b><p>Qwen4 35B A3B generating on a Mac. No GPU server, no cloud.</p></div>
+    <div class="stat"><b>1.9 s</b><p>to pull six fields out of a 25,000-character document, four at once, on an RTX 6000 Ada.</p></div>
+    <div class="stat"><b>5.9×</b><p>less output with reasoning off on the deployment: 1175 tokens became 176, same answer.</p></div>
+  </div>
+  <p class="fine-print">Measured while building this, on a Mac and on rented GPUs. The settings and the arithmetic are in
+    <a href="docs.html">the docs</a>, and the router benchmark is
+    <a href="https://github.com/Ga0512/SursumAI/tree/main/bench">in the repository</a>.</p>
+</section>
+
+<section class="sec reveal" id="pro">
+  <h2>Too big for this machine?</h2>
+  <p class="sub">Rent the right GPU from the dashboard. The URL your code calls stays the same.</p>
+  <div class="pro">
+    <div>
+      <span class="eyebrow">Pro · rented GPUs</span>
+      <h3>The cheapest card that fits, rented for you.</h3>
+      <p>Connect your Runpod, Vast.ai or Verda account. SursumAI reads the model's size, finds the
+        cheapest GPU that fits, rents it, serves the model there, and ends it when you delete the deploy.</p>
+      <div class="points">
+        <div><b>Sized to the model</b>VRAM, disk and driver are checked before anything is rented.</div>
+        <div><b>Your ceiling</b>Nothing above the hourly price you set. You pay the provider directly.</div>
+        <div><b>Nothing left billing</b>A watchdog ends any rental whose deploy is gone.</div>
+        <div><b>vLLM or llama.cpp</b>GGUF also runs on the older, cheaper cards.</div>
       </div>
-      <p class="versus-note">Ollama runs one model. LiteLLM routes you to someone
-         else&rsquo;s. This is the provider, and it is yours.</p>
     </div>
-
-    <div class="landing-section" id="pricing">
-      <span class="eyebrow">Pricing</span>
-      <h2>Pricing</h2>
-      <p class="landing-sub">Everything on your own machine is free, forever. Pro is a subscription for running models on the servers you already have &mdash; or on a GPU it rents for you.</p>
-      <div class="plans">
-        <div class="plan">
-          <div class="plan-head">
-            <h3>Free</h3>
-            <div class="plan-price"><b>$0</b><span>forever</span></div>
-          </div>
-          <ul class="plan-list">
-            <li>Unlimited models on your machine</li>
-            <li>Router, pools and playground</li>
-            <li>OpenAI-compatible API with account keys</li>
-            <li>GPU detected and used automatically</li>
-            <li>Open source (MIT)</li>
-            <li>Community support on GitHub</li>
-          </ul>
-          <a class="btn plan-cta" href="#install">Install free</a>
-        </div>
-        <div class="plan plan-pro">
-          <div class="plan-head">
-            <h3>Pro</h3>
-            <div class="plan-price"><b>$15</b><span>/ month &mdash; or $120 / year</span></div>
-          </div>
-          <ul class="plan-list">
-            <li><strong>Everything in Free</strong></li>
-            <li>Deploy to your own servers over SSH &mdash; unlimited machines</li>
-            <li>Rent GPUs on Runpod, Vast.ai or Verda from the dashboard &mdash; the cheapest that fits, under your hourly ceiling</li>
-            <li>Same install, unlocked by a token &mdash; nothing to reinstall</li>
-            <li>One dashboard and one API for the models on all of them</li>
-            <li>Nothing exposed on those machines: a private SSH tunnel</li>
-            <li>Email support</li>
-            <li>Cancel anytime &mdash; Pro keeps working until the end of what you paid</li>
-          </ul>
-          <a class="btn btn-primary plan-cta" href="https://app.sursumai.com">Go Pro</a>
-        </div>
+    <div class="mock-quote">
+      <div class="mock-quote-head">Deploy a model</div>
+      <div class="mq-field"><span class="mq-label">Model</span><span class="mq-input">Qwen/Qwen3-8B</span></div>
+      <div class="mq-field">
+        <span class="mq-label">Where</span>
+        <span class="mq-where" role="group" aria-label="Where to run it">
+          <button type="button" class="mq-opt" data-where="local" aria-pressed="false">This machine</button>
+          <button type="button" class="mq-opt mq-opt-on" data-where="runpod" aria-pressed="true"><img src="logos/runpod.svg" alt="Runpod" class="mq-logo"></button>
+          <button type="button" class="mq-opt" data-where="vast" aria-pressed="false"><img src="logos/vastai.svg" alt="Vast.ai" class="mq-logo"></button>
+          <button type="button" class="mq-opt" data-where="verda" aria-pressed="false"><img src="logos/verda.svg" alt="Verda" class="mq-logo"></button>
+        </span>
       </div>
-      <p class="bench-caveat">No per-user or per-token pricing: your models run on your hardware, and your prompts never pass through us. <a href="#calculator">Work out what that saves you &rarr;</a></p>
-    </div>
-
-    <div class="landing-section" id="calculator">
-      <span class="eyebrow">Calculator</span>
-      <h2>What you save by running it yourself</h2>
-      <p class="landing-sub">Two questions.</p>
-
-      <div class="calc">
-        <div class="calc-field">
-          <label for="calcSpend">What do you pay a month for inference?
-            <output id="calcSpendOut" class="calc-out"></output></label>
-          <div class="calc-spend">
-            <span class="calc-cur">$</span>
-            <input id="calcSpend" type="number" min="0" max="200000" step="50" inputmode="numeric" />
-          </div>
-          <input id="calcSpendRange" class="calc-range" type="range" min="0" max="20000" step="50"
-                 aria-label="Monthly spend" />
-        </div>
-
-        <div class="calc-field">
-          <label for="calcMachine">Where would it run instead?</label>
-          <select id="calcMachine"></select>
-        </div>
-
-        <div class="calc-field" id="calcHoursRow">
-          <label for="calcHours">How much of the day does it need to be awake?</label>
-          <select id="calcHours">
-            <option value="24">All day &mdash; it answers a live service</option>
-            <option value="8">About 8 hours &mdash; working hours</option>
-            <option value="2">A couple of hours &mdash; a batch job</option>
-          </select>
-        </div>
-
-        <div class="calc-result" id="calcOut"></div>
-      </div>
-
-      <p class="bench-caveat">Rental prices are the median verified on-demand
-        offer on Vast.ai, <span id="calcAsof"></span>. Electricity on a machine
-        you own is not counted: a few dollars a month on a Mac, nearer $80 on a
-        desktop GPU running all day. Whether an open model is good enough for
-        your work is the part no calculator settles &mdash; testing it costs
-        nothing, so test it.</p>
-    </div>
-
-    <div class="landing-section" id="faq">
-      <span class="eyebrow">FAQ</span>
-      <h2>Questions people ask first</h2>
-      <dl class="faq">
-        <div class="faq-item">
-          <dt>Does my data really stay here?</dt>
-          <dd>Yes. The models run on hardware you control and the prompts never reach us.
-          The only thing our servers know is whether an account subscribes — the free
-          edition does not talk to us at all.</dd>
-        </div>
-        <div class="faq-item">
-          <dt>What do I need to run it?</dt>
-          <dd>Any Linux, macOS or Windows with WSL. An NVIDIA GPU makes it fast; without
-          one it still runs on the CPU, slower. The installer brings everything else.</dd>
-        </div>
-        <div class="faq-item">
-          <dt>Is it really open source?</dt>
-          <dd>MIT, the whole app. Pro is a subscription that unlocks running models on your
-          other servers over SSH; everything else is free forever and always will be.</dd>
-        </div>
-        <div class="faq-item">
-          <dt>How fast is it on a Mac?</dt>
-          <dd>Fast enough to work with: Qwen4 35B A3B generates at 46 tokens a second on a Mac.
-          Mixture-of-experts models are the sweet spot there; a dense 27B is slower. The
-          dashboard shows the live speed of every model you run.</dd>
-        </div>
-        <div class="faq-item">
-          <dt>Which models can I run?</dt>
-          <dd>Anything on Hugging Face in safetensors (on vLLM) or GGUF (on llama.cpp), including
-          GGUF split into parts and vision models. Paste the name or the link; the
-          quantizations are listed for you.</dd>
-        </div>
-        <div class="faq-item">
-          <dt>Who do I pay for a rented GPU?</dt>
-          <dd>The provider, from your own Runpod, Vast.ai or Verda account. SursumAI picks and
-          rents the GPU with your key and never handles the money; Pro is the only thing you
-          pay us.</dd>
-        </div>
-        <div class="faq-item">
-          <dt>What if I forget a rented GPU?</dt>
-          <dd>Deleting the deploy ends the rental. A watchdog also ends any rental whose deploy is
-          gone or failed, and stops everything before your balance runs out &mdash; a forgotten
-          GPU is the bill nobody wants.</dd>
-        </div>
-        <div class="faq-item">
-          <dt>What happens if you disappear?</dt>
-          <dd>Nothing stops. The app is on your machine and the code is on GitHub. Even
-          Pro keeps working for 30 days offline, because the answer about your account
-          is signed and dated.</dd>
-        </div>
+      <dl class="mq-facts" aria-live="polite">
+        <div><dt>Needs</dt><dd>25 GB of VRAM, 80 GB of disk, CUDA 13</dd></div>
+        <div><dt data-q="k2">Rents</dt><dd data-q="v2">A40 (48 GB), Secure Cloud, $0.44/h</dd></div>
+        <div><dt data-q="k3">Lasts</dt><dd data-q="v3">about 113 h of your $50.00</dd></div>
       </dl>
+      <div class="mq-actions"><span class="mq-btn" data-q="btn">Rent and deploy</span></div>
+      <div class="mq-example">Example quote. Prices are read live from the provider.</div>
     </div>
+  </div>
+  <div class="works"><span>Works with</span><img src="logos/runpod.svg" alt="Runpod"><img src="logos/vastai.svg" alt="Vast.ai"><img src="logos/verda.svg" alt="Verda"></div>
+  <p class="fine-print">Runpod, Vast.ai and Verda are trademarks of their owners, shown to say SursumAI works with their APIs;
+    no partnership or endorsement is implied. GPU renting is part of <a href="#pricing">Pro</a>.</p>
+</section>
 
-    <div class="landing-install" id="install">
-      <span class="eyebrow">Get started</span>
-      <h2>Install in one command</h2>
-      <p class="landing-sub">Runs on Linux, macOS and WSL (Windows &mdash; open Ubuntu, not PowerShell). No Docker, Python or GPU knowledge needed. The same command installs Free and Pro.</p>
-      <div class="term" data-copy="curl -fsSL https://github.com/Ga0512/SursumAI/raw/v1.0.36/install.sh | bash">
-        <div class="term-bar">
-          <span class="term-dots"><i></i><i></i><i></i></span>
-          <span class="term-name">bash</span>
-          <button class="term-copy" onclick="copyInstall(this)" aria-label="Copy the install command">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9V5.5A1.5 1.5 0 0 1 10.5 4h8A1.5 1.5 0 0 1 20 5.5v8a1.5 1.5 0 0 1-1.5 1.5H15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="4" y="9" width="11" height="11" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
-            <span>Copy</span>
-          </button>
-        </div>
-        <pre class="term-body"><span class="term-prompt">$</span> <span class="term-cmd">curl</span> <span class="term-flag">-fsSL</span> <span class="term-url">https://github.com/Ga0512/SursumAI/raw/v1.0.36/install.sh</span> <span class="term-pipe">|</span> <span class="term-cmd">bash</span></pre>
-      </div>
-      <p class="install-note"><a href="/docs.html">Read the docs</a> &middot; Run <code>sursumai</code> and it opens <code>http://localhost:3000</code> &mdash; create your account there and deploy your first model. <code>sursumai update</code> upgrades it, <code>sursumai uninstall</code> removes it.</p>
+<section class="sec reveal" id="pricing">
+  <h2>Free on your machine. Pro beyond it.</h2>
+  <p class="sub">No price per token or per user: the models run on your hardware.</p>
+  <div class="prices">
+    <div class="price">
+      <div class="top">Free</div>
+      <div class="amt">$0<small>forever</small></div>
+      <p class="note">Everything on your own machine.</p>
+      <ul><li>Unlimited models</li><li>Router, playground and metrics</li><li>OpenAI API with account keys</li><li>Open source, MIT</li></ul>
+      <button class="buy" data-cta><span>Copy the install command</span></button>
     </div>
-
-    <div class="landing-cta">
-      <h2>Your models. Your machine. Your URL.</h2>
-      <p>Deploy your first self-hosted model in one command.</p>
-      <a class="btn btn-primary" href="#install">Install free</a>
+    <div class="price dark">
+      <div class="top">Pro <span class="badge">or $120 a year</span></div>
+      <div class="amt">$15<small>a month</small></div>
+      <p class="note">For models on more than one machine.</p>
+      <ul><li>Everything in Free</li><li>Your servers over SSH, unlimited</li><li>Rent GPUs on Runpod, Vast.ai, Verda</li><li>Same install, unlocked by a token</li></ul>
+      <a class="buy" href="https://app.sursumai.com">Go Pro</a>
     </div>
-  </main>
+  </div>
+  <p class="after">Cancel anytime: Pro keeps working until the end of what you paid. <a href="#calculator">Work out what it saves you</a></p>
+</section>
 
-  <footer class="site-foot">
-    <span>SursumAI &middot; MIT licensed</span>
-    <a href="/docs.html">Docs</a>
+<section class="sec reveal" id="calculator">
+  <h2>What you save by running it yourself.</h2>
+  <p class="sub">Two questions.</p>
+  <div class="calc">
+    <div class="calc-field">
+      <label for="calcSpend">What do you pay a month for inference? <output id="calcSpendOut" class="calc-out"></output></label>
+      <div class="calc-spend"><span class="calc-cur">$</span><input id="calcSpend" type="number" min="0" max="200000" step="50" inputmode="numeric"></div>
+      <input id="calcSpendRange" class="calc-range" type="range" min="0" max="20000" step="50" aria-label="Monthly spend">
+    </div>
+    <div class="calc-field">
+      <label for="calcMachine">Where would it run instead?</label>
+      <select id="calcMachine"></select>
+    </div>
+    <div class="calc-field" id="calcHoursRow">
+      <label for="calcHours">How much of the day does it need to be awake?</label>
+      <select id="calcHours">
+        <option value="24">All day: it answers a live service</option>
+        <option value="8">About 8 hours: working hours</option>
+        <option value="2">A couple of hours: a batch job</option>
+      </select>
+    </div>
+    <div class="calc-result" id="calcOut"></div>
+  </div>
+  <p class="fine-print">Rental prices are the median verified on-demand offer on Vast.ai, <span id="calcAsof"></span>.
+    Electricity on a machine you own is not counted: a few dollars a month on a Mac, nearer $80 on a desktop GPU
+    running all day. Whether an open model is good enough for your work is the part no calculator settles, and
+    testing it costs nothing.</p>
+</section>
+
+<section class="sec reveal" id="faq">
+  <h2>Questions</h2>
+  <div class="faq">
+    <details><summary>Does my data really stay here?</summary><p>Yes. The models run on hardware you control and the prompts never reach us. The only thing our servers know is whether an account subscribes; the free edition does not talk to us at all.</p></details>
+    <details><summary>What do I need to run it?</summary><p>Any Linux, macOS or Windows with WSL. An NVIDIA GPU makes it fast; without one it still runs on the CPU, slower. The installer brings everything else.</p></details>
+    <details><summary>Is it really open source?</summary><p>MIT, the whole app. Pro is a subscription that unlocks running models on your other servers and on rented GPUs; everything else is free forever.</p></details>
+    <details><summary>How fast is it on a Mac?</summary><p>Fast enough to work with: Qwen4 35B A3B generates at 46 tokens a second on a Mac. Mixture-of-experts models are the sweet spot there; a dense 27B is slower. The dashboard shows the live speed of every model you run.</p></details>
+    <details><summary>Which models can I run?</summary><p>Anything on Hugging Face in safetensors (on vLLM) or GGUF (on llama.cpp), including GGUF split into parts and vision models. Paste the name or the link; the quantizations are listed for you.</p></details>
+    <details><summary>How is it different from Ollama?</summary><p>Ollama runs a model. SursumAI is the provider: an OpenAI API with keys, a router across models, metrics and logs, and the same URL when a model moves to another machine.</p></details>
+    <details><summary>Who do I pay for a rented GPU?</summary><p>The provider, from your own Runpod, Vast.ai or Verda account. SursumAI picks and rents the GPU with your key and never handles the money; Pro is the only thing you pay us.</p></details>
+    <details><summary>What if I forget a rented GPU?</summary><p>Deleting the deploy ends the rental. A watchdog also ends any rental whose deploy is gone or failed, and stops everything before your balance runs out.</p></details>
+    <details><summary>What happens if you disappear?</summary><p>Nothing stops. The app is on your machine and the code is on GitHub. Even Pro keeps working for 30 days offline, because the answer about your account is signed and dated.</p></details>
+  </div>
+</section>
+
+<section class="end reveal" id="install">
+  <h2>run it yourself.</h2>
+  <div class="term" data-copy="curl -fsSL https://github.com/Ga0512/SursumAI/raw/v1.0.36/install.sh | bash">
+    <div class="term-bar"><i></i><i></i><i></i><button class="term-copy" onclick="copyInstall(this)" aria-label="Copy the install command"><span>Copy</span></button></div>
+    <pre>$ <b>curl -fsSL https://github.com/Ga0512/SursumAI/raw/v1.0.36/install.sh | bash</b></pre>
+  </div>
+  <p class="install-note">Linux, macOS, or Windows with WSL (open Ubuntu, not PowerShell). Run <code>sursumai</code> and it opens
+    <code>http://localhost:3000</code>; create your account there and deploy your first model.<br>
+    <code>sursumai update</code> upgrades it, <code>sursumai uninstall</code> removes it. <a href="docs.html">Read the docs</a></p>
+</section>
+
+<footer>
+  <span>SursumAI · MIT licensed</span>
+  <nav>
+    <a href="docs.html">Docs</a>
     <a href="https://github.com/Ga0512/SursumAI" target="_blank" rel="noopener">GitHub</a>
     <a href="https://github.com/Ga0512/SursumAI/releases" target="_blank" rel="noopener">Releases</a>
-    <a href="https://github.com/Ga0512/SursumAI/tree/main/bench" target="_blank" rel="noopener">Benchmark method</a>
     <a href="https://github.com/Ga0512/SursumAI/issues" target="_blank" rel="noopener">Support</a>
     <a href="https://app.sursumai.com">Account</a>
-  </footer>
+  </nav>
+</footer>
 
-  <script src="site.js"></script>
-  <script src="calculator.js"></script>
+<script src="site.js"></script>
+<script src="calculator.js"></script>
+<script src="landing.js"></script>
 </body>
 </html>
