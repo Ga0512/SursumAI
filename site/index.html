@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SursumAI — run open models on your own machine</title>
 <meta name="description" content="Run open-weight models on your own hardware and get an OpenAI-compatible URL. Free and open source; Pro deploys to your servers over SSH and rents the right GPU on Runpod, Vast.ai or Verda.">
-<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" href="favicon.ico?v=2" sizes="any">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=2">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&family=Plus+Jakarta+Sans:ital,wght@0,700;0,800;1,800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="landing.css">
@@ -33,7 +35,7 @@
   <p class="lead">Open models on your own machine, behind an OpenAI API.</p>
   <p class="lead2">Pick a model, press Deploy, call it at <code>localhost:8001/v1</code>.</p>
   <button class="cta" data-cta><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l6-5-6-5M12 19h8"/></svg><span>Copy the install command</span></button>
-  <p class="cmd">$ <b>curl -fsSL https://github.com/Ga0512/SursumAI/raw/v1.0.37/install.sh | bash</b></p>
+  <p class="cmd">$ <b>curl -fsSL https://github.com/Ga0512/SursumAI/raw/v1.0.38/install.sh | bash</b></p>
   <p class="fine">Free and open source · macOS, Linux, Windows with WSL · your GPU used when there is one</p>
 </header>
 
@@ -258,9 +260,9 @@ reply = client.chat.completions.<span class="f">create</span>(
 
 <section class="end reveal" id="install">
   <h2>run it yourself.</h2>
-  <div class="term" data-copy="curl -fsSL https://github.com/Ga0512/SursumAI/raw/v1.0.37/install.sh | bash">
+  <div class="term" data-copy="curl -fsSL https://github.com/Ga0512/SursumAI/raw/v1.0.38/install.sh | bash">
     <div class="term-bar"><i></i><i></i><i></i><button class="term-copy" onclick="copyInstall(this)" aria-label="Copy the install command"><span>Copy</span></button></div>
-    <pre>$ <b>curl -fsSL https://github.com/Ga0512/SursumAI/raw/v1.0.37/install.sh | bash</b></pre>
+    <pre>$ <b>curl -fsSL https://github.com/Ga0512/SursumAI/raw/v1.0.38/install.sh | bash</b></pre>
   </div>
   <p class="install-note">Linux, macOS, or Windows with WSL (open Ubuntu, not PowerShell). Run <code>sursumai</code> and it opens
     <code>http://localhost:3000</code>; create your account there and deploy your first model.<br>
