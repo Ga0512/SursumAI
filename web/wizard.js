@@ -395,6 +395,7 @@ const TUNING = [
   ["f_name", "name", "text"],
   ["f_kv", "kv_cache", "text"],
   ["f_thinking", "thinking", "text"],
+  ["f_mtp", "mtp", "bool"],
   ["f_parallel", "parallel", "int"],
   ["f_top_p", "top_p", "float"],
   ["f_repeat", "repeat_penalty", "float"],

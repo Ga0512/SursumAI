@@ -88,7 +88,8 @@ def test_no_flag_we_send_is_unknown_to_the_pinned_vllm():
     image; regenerate them when either pin moves."""
     line = executor.build_cmd(
         Spec(model="org/m", runtime="vllm", api_key="k", kv_cache="q8_0", parallel=4,
-             quantization="awq", trust_remote_code=True, max_num_seqs=32, cpu_offload_gb=8),
+             quantization="awq", trust_remote_code=True, max_num_seqs=32, cpu_offload_gb=8,
+             mtp=True),
         "d" * 32)
     image = line.index("vllm/vllm-openai:v0.21.0")
     server_flags = {a for a in line[image:] if a.startswith("--")}

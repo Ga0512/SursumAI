@@ -422,13 +422,22 @@ def _replace_running(deploy_id: str, spec: Spec) -> None:
         ports.wait_until_free(port, timeout=PORT_RELEASE_WAIT)
 
 
+# Why a start gave up before any server ran: a refusal (Faster replies on a
+# model without the layer), a failed download. It was swallowed, so the
+# central saw a log that stopped moving and waited STALL_TIMEOUT -- 15 minutes
+# -- before calling it "did not start in time". Status reports it, and the
+# central stops waiting the moment it does.
+START_ERRORS: dict[str, str] = {}
+
+
 async def _deploy_job(deploy_id: str, spec: Spec) -> None:
     SPECS[deploy_id] = spec
     _persist_spec(deploy_id, spec)
+    START_ERRORS.pop(deploy_id, None)
     try:
         await asyncio.to_thread(_executor(spec.runtime).start, spec, deploy_id)
-    except (executor.TransportError, executor_llama.TransportError):
-        pass
+    except (executor.TransportError, executor_llama.TransportError) as e:
+        START_ERRORS[deploy_id] = str(e)
 
 
 @app.get("/deploys/{deploy_id}/status")
@@ -451,6 +460,7 @@ async def deploy_status(deploy_id: str, x_agent_key: str | None = Header(None)):
         # connection took 27 minutes and the deploy was failed as "not healthy
         # in time" while it was writing progress every second.
         "log_bytes": _log_size(deploy_id),
+        "start_error": None if running else START_ERRORS.get(deploy_id),
     }
 
 
@@ -501,5 +511,6 @@ async def deploy_stop(deploy_id: str, x_agent_key: str | None = Header(None)):
     await asyncio.to_thread(executor.stop, deploy_id)
     await asyncio.to_thread(executor_llama.stop, deploy_id)
     SPECS.pop(deploy_id, None)
+    START_ERRORS.pop(deploy_id, None)
     _forget_spec(deploy_id)
     return {"deploy_id": deploy_id, "status": "stopped"}

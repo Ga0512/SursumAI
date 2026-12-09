@@ -10,6 +10,7 @@ import time
 import urllib.request
 from pathlib import Path
 
+from agent import mtp
 from core import ports
 from core.spec import Spec
 
@@ -91,6 +92,10 @@ def _advanced_args(spec: Spec) -> list[str]:
         args += ["--trust-remote-code"]
     if spec.max_num_seqs or spec.parallel:
         args += ["--max-num-seqs", str(spec.max_num_seqs or spec.parallel)]
+    if spec.mtp:
+        # the model's own MTP layer drafts the next tokens; `mtp` is the one
+        # method name vLLM 0.21 keeps (the per-model ones are deprecated aliases)
+        args += mtp.VLLM_ARGS
     if spec.cpu_offload_gb:
         # vLLM 0.21 dropped --swap-space with the V1 engine; this is the knob
         # that still trades GPU memory for CPU memory, and it is what lets a
@@ -329,6 +334,8 @@ def preflight(spec: Spec) -> list[dict]:
     else:
         ok, detail = _hf_check(spec)
         checks.append({"name": "model", "ok": ok, "detail": detail})
+        if ok and spec.mtp:
+            checks.append(mtp.vllm_check(spec.model, spec.hf_token))
     return checks
 
 

@@ -20,6 +20,7 @@ from pathlib import Path
 from huggingface_hub import HfApi, hf_hub_download
 from huggingface_hub.errors import RepositoryNotFoundError
 
+from agent import mtp
 from core import ports
 from core import keys
 from core.spec import Spec
@@ -688,6 +689,8 @@ def preflight(spec: Spec) -> list[dict]:
                       + (f" + mmproj {resolved['mmproj']} (VLM)" if resolved["vision"] else " (LLM)"),
         })
         checks.append({"name": "vision", "ok": True, "detail": "VLM — mmproj detected" if resolved["vision"] else "LLM only"})
+        if spec.mtp:
+            checks.append(_mtp_preflight(spec, resolved, strategy))
     except TransportError as e:
         checks.append({"name": "model", "ok": False, "detail": str(e)})
         checks.append({"name": "gguf", "ok": False, "detail": "n/a"})
@@ -871,6 +874,10 @@ def _advanced_args(spec: Spec) -> list[str]:
         args += ["--repeat-penalty", str(spec.repeat_penalty)]
     if spec.flash_attn:
         args += ["--flash-attn", "on"]
+    if spec.mtp:
+        # the MTP layer inside the model file drafts the next tokens; no extra
+        # file, the GGUFs that have it carry it (Unsloth's Qwen4 does)
+        args += mtp.LLAMA_ARGS
     if spec.thinking:
         # Applied where the prompt is actually built, so every client gets it
         # without knowing. Qwen3.8's template closes `<think></think>` itself
@@ -978,6 +985,31 @@ def _binary_env(exe: str, spec: Spec | None = None) -> dict[str, str]:
     return env
 
 
+# ---- MTP ----
+
+def _mtp_preflight(spec: Spec, resolved: dict, strategy: str) -> dict:
+    """Whether Faster replies (MTP) can work here, before anything starts."""
+    if strategy == "cuda":
+        # the PrismML build (BIN_CUDA_TAG) predates draft-mtp
+        return {"name": "mtp", "ok": False, "detail": mtp.OLD_CUDA_BUILD}
+    if strategy == "docker":
+        image = _image(spec)
+        if mtp.image_knows_mtp(image) is False:
+            return {"name": "mtp", "ok": False, "detail": mtp.OLD_IMAGE.format(image=image)}
+    local = MODELS_DIR / resolved["model"].replace("/", "--") / resolved["gguf"]
+    layers = (mtp.gguf_local(str(local)) if local.exists()
+              else mtp.gguf_remote(resolved["model"], resolved["gguf"], spec.hf_token,
+                                   resolved.get("revision") or "main"))
+    return mtp.llama_check(layers)
+
+
+def _refuse(deploy_id: str, sentence: str) -> None:
+    """Stop a start with a reason the card can show (see START_ERRORS in
+    agent/app.py): written to the log, where Logs shows it too."""
+    _log(deploy_id, f"=== not starting: {sentence} ===")
+    raise TransportError(sentence)
+
+
 # ---- lifecycle ----
 
 # The start that currently owns each deploy. A download runs in a thread
@@ -1008,6 +1040,10 @@ def start(spec: Spec, deploy_id: str) -> str:
     if not _still_wanted(deploy_id, token):
         _log(deploy_id, "=== deploy was stopped while downloading — not starting it ===")
         raise TransportError("deploy was stopped while downloading")
+    if spec.mtp and mtp.gguf_local(paths["gguf"]) == 0:
+        # the preflight could not always tell from the first megabytes; the
+        # file on disk can, and a server asked for a layer it lacks dies
+        _refuse(deploy_id, mtp.NO_LAYER)
 
     if _runtime_strategy() == "docker":
         _docker_info()
@@ -1018,6 +1054,8 @@ def start(spec: Spec, deploy_id: str) -> str:
             _log(deploy_id, f"=== pulling image {image} (first run may take a while) ===")
             _stream_logs(log_path, ["docker", "pull", image])
             _log(deploy_id, "=== image ready, starting container ===")
+        if spec.mtp and mtp.image_knows_mtp(image) is False:
+            _refuse(deploy_id, mtp.OLD_IMAGE.format(image=image))
         cmd = _docker_build_cmd(spec, deploy_id, paths)
         _log(deploy_id, ">>> " + " ".join(cmd))
         _stream_logs(log_path, cmd)

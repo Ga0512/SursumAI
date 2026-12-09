@@ -42,6 +42,10 @@ class Spec:
     # how hard the model thinks before answering, for every request this deploy
     # serves: "" (the model's own default), "off", "low", "medium", "xhigh"
     thinking: str = ""
+    # draft tokens with the model's own multi-token-prediction layer (both
+    # runtimes). Off unless asked for: it only works on models published with
+    # the layer, and the agent refuses it, with a sentence, where it cannot
+    mtp: bool = False
     # llama.cpp only
     gpu_layers: str = ""               # "" = auto (splits GPU/CPU), or a number
     threads: int | None = None
@@ -94,6 +98,8 @@ class Spec:
             raise SpecError("top_p must be between 0 and 1")
         if self.repeat_penalty is not None and not 0 < self.repeat_penalty <= 5:
             raise SpecError("repeat penalty must be between 0 and 5")
+        if not isinstance(self.mtp, bool):
+            raise SpecError("mtp must be true or false")
         if self.thinking and self.thinking not in THINKING_LEVELS:
             raise SpecError(f"thinking must be one of: {', '.join(THINKING_LEVELS)}")
         if self.runtime == "llama":
@@ -129,6 +135,7 @@ class Spec:
             "top_p": self.top_p,
             "repeat_penalty": self.repeat_penalty,
             "thinking": self.thinking,
+            "mtp": self.mtp,
             "gpu_layers": self.gpu_layers,
             "threads": self.threads,
             "flash_attn": self.flash_attn,

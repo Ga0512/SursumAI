@@ -304,6 +304,7 @@ function renderConfig(d) {
     ["KV cache", s.kv_cache], ["Conversations at once", s.parallel], ["Thinking", s.thinking],
     ["Top-p", s.top_p], ["Repeat penalty", s.repeat_penalty], ["GPU layers", s.gpu_layers],
     ["CPU threads", s.threads], ["Flash attention", s.flash_attn ? "on" : ""],
+    ["Faster replies (MTP)", s.mtp ? "on" : ""],
     ["CPU offload", s.cpu_offload_gb ? s.cpu_offload_gb + " GiB" : ""],
     ["Trust remote code", s.trust_remote_code ? "on" : ""],
   ].filter(([, v]) => v !== undefined && v !== null && v !== "" && v !== 0);

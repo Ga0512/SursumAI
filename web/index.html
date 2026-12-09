@@ -446,6 +446,10 @@
                 <input id="f_parallel" class="input" type="number" min="1" max="256" placeholder="automatic" />
                 <span class="hint">Each one takes its slice of the context.</span>
               </div>
+              <div class="field">
+                <label class="switch"><input id="f_mtp" type="checkbox" /><span></span>Faster replies (MTP)</label>
+                <span class="hint">The model guesses a few tokens ahead and checks them in one step: the same answers, often 1.5x sooner. Only for models published with an MTP layer (Qwen3.5, 3.6 and 4, DeepSeek, GLM); checked before anything starts. A little more memory, and less gain with many conversations at once.</span>
+              </div>
               <div class="field llama-only">
                 <label for="f_thinking">Thinking</label>
                 <select id="f_thinking" class="input">

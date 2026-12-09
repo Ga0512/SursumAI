@@ -222,6 +222,7 @@ class DeployRequest(BaseModel):
     name: str = ""
     kv_cache: str = ""
     thinking: str = ""
+    mtp: bool = False
     parallel: int | None = None
     top_p: float | None = None
     repeat_penalty: float | None = None
@@ -250,6 +251,7 @@ class RedeployRequest(BaseModel):
     name: str | None = None
     kv_cache: str | None = None
     thinking: str | None = None
+    mtp: bool | None = None
     parallel: int | None = None
     top_p: float | None = None
     repeat_penalty: float | None = None
@@ -529,10 +531,25 @@ _DEATHS = (
 
 
 def _why_it_died(deploy_id: str, deploy) -> str:
-    """The reason, from the deploy's own log, in one sentence."""
+    """The reason, in one sentence: what the agent says stopped the start,
+    else what the runtime wrote before dying."""
     fallback = "the model did not start in time — open Logs to see what it said"
     try:
         agent = _agent(deploy.machine_id)
+    except agent_client.AgentError as e:
+        log.debug("no agent to explain the failure of %s: %s", deploy_id, e)
+        return fallback
+    # first: a start the agent refused, or that failed before any runtime ran
+    # (an older agent does not report it). It is about THIS start; the log
+    # also holds the ones before it.
+    try:
+        reason = agent_client.status(deploy_id, agent).get("start_error")
+    except agent_client.AgentError as e:
+        log.debug("could not ask %s why its start failed: %s", deploy_id, e)
+        reason = None
+    if reason:
+        return reason
+    try:
         tail = agent_client.logs(deploy_id, tail=200, agent=agent).lower()
     except agent_client.AgentError as e:
         log.debug("could not read the log of %s to explain the failure: %s", deploy_id, e)
@@ -589,6 +606,9 @@ async def _wait_healthy(deploy_id: str, machine_id: str | None = None,
             st = await asyncio.to_thread(agent_client.status, deploy_id, agent)
             if st.get("healthy"):
                 return True
+            if st.get("start_error"):
+                # the agent gave up before any server ran: nothing will move
+                return False
             now_progress = (st.get("stage"), st.get("log_bytes"))
             if now_progress != progress:
                 progress, last_move = now_progress, time.time()

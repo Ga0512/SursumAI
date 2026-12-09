@@ -177,6 +177,33 @@ deploy roda. `name` (só apresentação), `kv_cache`, `parallel`, `top_p`,
   pin de imagem, regenere as listas. O equivalente do swap hoje é
   `--cpu-offload-gb`. No llama.cpp o flash attention já é `auto`, então KV cache
   quantizado não exige ligar nada.
+- **Faster replies (MTP) é escolha do usuário, nunca padrão** (`Spec.mtp`,
+  `agent/mtp.py`). A camada de multi-token prediction que alguns modelos trazem
+  (Qwen3.5/3.6/4, DeepSeek, GLM) adivinha os próximos tokens e o servidor
+  confere num passo só: mesma resposta, menos passos. O Unsloth mediu **1,51x**
+  no Qwen4 35B-A3B (uma B200, uma conversa); com muitas conversas ao mesmo tempo
+  o ganho cai. vLLM recebe `--speculative-config {"method":"mtp",
+  "num_speculative_tokens":2}` (`mtp` é o nome que a 0.21 mantém; os nomes por
+  modelo viraram apelido depreciado); llama.cpp recebe `--spec-type draft-mtp
+  --spec-draft-n-max 2`, usando a camada que vem **dentro** do GGUF, sem baixar o
+  `MTP/mtp-*.gguf` separado. Ligado onde não funciona, o servidor morre — por
+  isso cada caso é recusado com frase **antes** de subir: no vLLM, o
+  `config.json` sem `num_nextn_predict_layers`/`mtp_num_hidden_layers` (também
+  dentro de `text_config`, onde o modelo de visão guarda o de linguagem;
+  `qwen3_next` tem a camada sem a contagem); no llama.cpp, o GGUF sem
+  `<arch>.nextn_predict_layers` (lido dos primeiros 8 MB por HTTP no preflight
+  e, se não deu para saber, do arquivo baixado antes de subir), o build CUDA
+  sem Docker (o fork PrismML b9570 é anterior ao `draft-mtp`) e a imagem
+  `:server-cuda` antiga — ela não é pinada nem atualizada, e **não existe imagem
+  na b12977**, então o agent pergunta ao `--help` da imagem que está na máquina.
+- **Start recusado aparece em segundos, não em 15 minutos.** O `_deploy_job` do
+  agent engolia o `TransportError` do start (download falho, recusa), e o
+  central via o log parar de mexer e esperava o `STALL_TIMEOUT` inteiro para
+  dizer "did not start in time". Agora o motivo fica em `START_ERRORS`, sai no
+  status como `start_error`, o `_wait_healthy` desiste na hora e o
+  `_why_it_died` mostra essa frase **antes** dos padrões do log — o log guarda
+  também as subidas anteriores. Agent antigo não manda o campo e cai no caminho
+  de antes.
 
 ### Endereçamento OpenAI
 

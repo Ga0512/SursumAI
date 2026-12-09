@@ -839,7 +839,7 @@ def test_no_flag_we_send_is_unknown_to_the_pinned_llama_server():
              in (Path(__file__).parent / "flags_llama.txt").read_text().splitlines()
              if line.strip()}
     cmd = _llama_cmd(kv_cache="q8_0", parallel=4, top_p=0.9, repeat_penalty=1.1,
-                     threads=8, flash_attn=True, gpu_layers="auto")
+                     threads=8, flash_attn=True, gpu_layers="auto", mtp=True)
     sent = {a for a in cmd if a.startswith("--")}
     assert sent <= known, sent - known
 
