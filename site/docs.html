@@ -35,6 +35,7 @@
         <a href="#machines">Your own servers (Pro)</a>
         <a href="#service">Running it as a service</a>
         <a href="#cli">Command line</a>
+        <a href="#agents">Coding agents</a>
         <a href="#trouble">When something breaks</a>
       </aside>
 
@@ -47,7 +48,7 @@
         <p>One command. It brings its own Python, the llama.cpp binary and the GPU
           setup — nothing to install first. On Windows, run it inside WSL (Ubuntu),
           not PowerShell.</p>
-        <pre><code>curl -fsSL https://github.com/Ga0512/SursumAI/raw/v1.0.40/install.sh | bash
+        <pre><code>curl -fsSL https://github.com/Ga0512/SursumAI/raw/v1.0.41/install.sh | bash
 sursumai</code></pre>
         <p>The dashboard opens at <code>http://localhost:3000</code>. Create an account
           there — it is local, stored on your machine — then <b>New deployment</b>, pick
@@ -213,8 +214,21 @@ sursumai list         # your deployments
 sursumai deploy Qwen/Qwen3-4B-GGUF
 sursumai chat &lt;id&gt; "hello"
 sursumai logs &lt;id&gt; --follow
+sursumai events &lt;id&gt;  # why a deployment changed state
+sursumai machine --model Qwen/Qwen3-8B   # will it fit here?
 sursumai update       # upgrade to the latest release
 sursumai uninstall    # remove it from this computer</code></pre>
+
+        <h2 id="agents">Let a coding agent run it</h2>
+        <p>SursumAI ships a skill for coding agents such as Claude Code and Codex. With it
+          you can ask the agent "deploy Qwen3-8B, test it and give me a key for my script",
+          and it does the work with the commands above: it checks that the model fits, asks
+          before downloading gigabytes or removing anything, reads the reason when a
+          deployment fails, and never touches your password.</p>
+        <pre><code>sursumai login        # log in yourself first
+sursumai skill        # install it for Claude Code and Codex
+sursumai skill show   # print it, to paste into any other agent</code></pre>
+        <p>Start a new session of the agent afterwards so it picks the skill up.</p>
 
         <h2 id="trouble">When something breaks</h2>
         <dl class="docs-faq">
@@ -248,7 +262,7 @@ sursumai uninstall    # remove it from this computer</code></pre>
 
         <div class="docs-cta">
           <h2>Install it</h2>
-          <div class="term" data-copy="curl -fsSL https://github.com/Ga0512/SursumAI/raw/v1.0.40/install.sh | bash">
+          <div class="term" data-copy="curl -fsSL https://github.com/Ga0512/SursumAI/raw/v1.0.41/install.sh | bash">
         <div class="term-bar">
           <span class="term-dots"><i></i><i></i><i></i></span>
           <span class="term-name">bash</span>
@@ -257,7 +271,7 @@ sursumai uninstall    # remove it from this computer</code></pre>
             <span>Copy</span>
           </button>
         </div>
-        <pre class="term-body"><span class="term-prompt">$</span> <span class="term-cmd">curl</span> <span class="term-flag">-fsSL</span> <span class="term-url">https://github.com/Ga0512/SursumAI/raw/v1.0.40/install.sh</span> <span class="term-pipe">|</span> <span class="term-cmd">bash</span></pre>
+        <pre class="term-body"><span class="term-prompt">$</span> <span class="term-cmd">curl</span> <span class="term-flag">-fsSL</span> <span class="term-url">https://github.com/Ga0512/SursumAI/raw/v1.0.41/install.sh</span> <span class="term-pipe">|</span> <span class="term-cmd">bash</span></pre>
       </div>
           <p class="install-note">Something missing here?
             <a href="https://github.com/Ga0512/SursumAI/issues" target="_blank" rel="noopener">Open an issue</a> —

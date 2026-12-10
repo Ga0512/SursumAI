@@ -36,6 +36,7 @@ import subprocess
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -742,7 +743,7 @@ def cmd_pools(args: argparse.Namespace) -> None:
     if emit(pools, args.json):
         return
     if not pools:
-        print("no pools — create one in the web UI")
+        print("no pools — create one with `sursumai pool create <name> --models <id>,<id>`")
         return
     hdr = f"{'ID':34} {'MODE':12} {'MODELS':7} NAME"
     print(hdr)
@@ -792,6 +793,15 @@ def cmd_deploy(args: argparse.Namespace) -> None:
         "max_model_len": args.max_model_len,
         "max_tokens": args.max_tokens,
     }
+    # the optional Tuning of the dashboard; unset stays the runtime's choice
+    for flag, field in (("name", "name"), ("thinking", "thinking"), ("parallel", "parallel"),
+                        ("kv_cache", "kv_cache"), ("gpu_memory", "gpu_memory_utilization"),
+                        ("temperature", "temperature"), ("machine", "machine_id")):
+        value = getattr(args, flag, None)
+        if value is not None:
+            payload[field] = value
+    if getattr(args, "mtp", False):
+        payload["mtp"] = True
     print(f"creating deploy {model} ({runtime})…")
     _, data = _http("POST", "/deploys", payload, token)
     deploy_id = data["id"]
@@ -1034,6 +1044,101 @@ def cmd_uninstall(args: argparse.Namespace) -> None:
           if _local_version() != "?" else f"  see {REPO_URL}")
 
 
+def cmd_events(args: argparse.Namespace) -> None:
+    """A deploy's history: every change of status, with the reason."""
+    token = _load_token()
+    deploy = _resolve_deploy(args.deploy_id, token)
+    events = _get(f"/deploys/{deploy['id']}/events", token)
+    if emit(events, args.json):
+        return
+    for e in reversed(events):            # the API sends newest first; read it like a log
+        line = f"{e.get('at', '')}  {e.get('status', '')}"
+        print(line + (f" — {e['error']}" if e.get("error") else ""))
+
+
+def cmd_machine(args: argparse.Namespace) -> None:
+    """What this machine can run, and, given a model, whether it fits."""
+    caps = _get("/meta/capabilities")
+    fit = None
+    if args.model:
+        runtime = args.runtime or ("llama" if "gguf" in args.model.lower() else caps.get("recommended_runtime", "llama"))
+        query = urllib.parse.urlencode({"model": args.model, "runtime": runtime})
+        fit = _get(f"/meta/model_fit?{query}")
+    if emit({"capabilities": caps, "fit": fit}, args.json):
+        return
+    vram = caps.get("vram_total_mb")
+    print(f"GPU      {'NVIDIA' if caps.get('gpu') else 'none (CPU or Apple GPU)'}"
+          + (f", {vram / 1024:.1f} GB VRAM ({(caps.get('vram_free_mb') or 0) / 1024:.1f} GB free)" if vram else ""))
+    print(f"Docker   {'yes' if caps.get('docker') else 'no'}")
+    if caps.get("gpu") and caps.get("docker"):
+        vllm = "runs in Docker"
+    elif caps.get("vllm"):
+        vllm = "installed on this machine"
+    else:
+        vllm = "not available (needs an NVIDIA GPU and Docker or vLLM) — use GGUF models"
+    print(f"vLLM     {vllm}")
+    print(f"Runtime  {caps.get('recommended_runtime', 'llama')} recommended")
+    if fit is not None:
+        if fit.get("message"):
+            print(f"Fit      {fit['message']}")
+        elif fit.get("ok") and fit.get("fits") is not False:
+            print(f"Fit      {args.model} should fit")
+        else:
+            print(f"Fit      could not tell ({fit.get('reason', 'unknown')})")
+
+
+def cmd_pool(args: argparse.Namespace) -> None:
+    """Create or delete a router (pool)."""
+    token = _load_token()
+    if args.action == "delete":
+        _http("DELETE", f"/pools/{args.target}", token=token)
+        ok(f"deleted pool {args.target}")
+        return
+    wanted = [x.strip() for x in (args.models or "").split(",") if x.strip()]
+    if len(wanted) < 2:
+        raise CliError("a router needs two or more deploys: --models <id>,<id>")
+    ids = [_resolve_deploy(x, token)["id"] for x in wanted]
+    _, pool = _http("POST", "/pools", {"name": args.target, "model_ids": ids, "mode": args.mode}, token)
+    if emit(pool, args.json):
+        return
+    ok(f"created router '{pool['name']}' ({pool['id']}) — call it with model=\"{pool['name']}\"")
+
+
+SKILL_SOURCE = SURSUMAI_ROOT / "skills" / "sursumai" / "SKILL.md"
+# where coding agents look for skills, per user
+SKILL_HOMES = {
+    "Claude Code": Path.home() / ".claude" / "skills",
+    "Codex": Path.home() / ".codex" / "skills",
+}
+
+
+def cmd_skill(args: argparse.Namespace) -> None:
+    """The SKILL.md that teaches a coding agent to run SursumAI for you."""
+    if not SKILL_SOURCE.exists():
+        raise CliError(f"the skill file is missing from this install ({SKILL_SOURCE}) — run `sursumai update`")
+    if args.action == "show":
+        print(SKILL_SOURCE.read_text())
+        return
+    if args.action == "path":
+        print(SKILL_SOURCE)
+        return
+    installed = []
+    for agent, home in SKILL_HOMES.items():
+        if not home.parent.exists():
+            continue                      # that agent is not on this machine
+        target = home / "sursumai"
+        target.mkdir(parents=True, exist_ok=True)
+        (target / "SKILL.md").write_text(SKILL_SOURCE.read_text())
+        installed.append(f"{agent}: {target / 'SKILL.md'}")
+    if not installed:
+        warn("no Claude Code (~/.claude) or Codex (~/.codex) on this machine. "
+             f"Give your agent this file instead: {SKILL_SOURCE}")
+        return
+    for line in installed:
+        ok(line)
+    print("start a new session of the agent and ask it, e.g. \"deploy Qwen3-8B and test it\"")
+
+
 # ---------- main ----------
 
 COMMANDS = {
@@ -1054,6 +1159,10 @@ COMMANDS = {
     "update": cmd_update,
     "uninstall": cmd_uninstall,
     "service": cmd_service,
+    "events": cmd_events,
+    "machine": cmd_machine,
+    "pool": cmd_pool,
+    "skill": cmd_skill,
 }
 
 
@@ -1105,6 +1214,19 @@ def build_parser() -> argparse.ArgumentParser:
     p_deploy.add_argument("--timeout", type=int, default=1800)
     p_deploy.add_argument("--no-wait", action="store_true",
                           help="return as soon as the deploy is created")
+    p_deploy.add_argument("--name", default=None, help="what to call it")
+    p_deploy.add_argument("--mtp", action="store_true",
+                          help="faster replies with the model's MTP layer, where it has one")
+    p_deploy.add_argument("--thinking", choices=["off", "low", "medium", "xhigh"], default=None,
+                          help="how hard a reasoning model thinks before answering")
+    p_deploy.add_argument("--parallel", type=int, default=None, help="conversations at once")
+    p_deploy.add_argument("--kv-cache", choices=["f16", "q8_0", "q4_0"], default=None,
+                          help="smaller context memory")
+    p_deploy.add_argument("--gpu-memory", type=float, default=None,
+                          help="vLLM: share of the GPU to take, 0-1")
+    p_deploy.add_argument("--temperature", type=float, default=None)
+    p_deploy.add_argument("--machine", default=None,
+                          help="Pro: id of another machine (see the Machines page)")
 
     p_logs = add("logs", "tail deploy logs")
     p_logs.add_argument("deploy_id")
@@ -1115,6 +1237,26 @@ def build_parser() -> argparse.ArgumentParser:
     p_chat.add_argument("target", help="deploy id, 'pool:<id>' or 'router'")
     p_chat.add_argument("prompt", nargs="*")
     p_chat.add_argument("--max-tokens", type=int, default=512)
+
+    p = add("events", "a deploy's history of status changes")
+    p.add_argument("deploy_id")
+    p.add_argument("--json", action="store_true")
+
+    p = add("machine", "what this machine can run (and whether a model fits)")
+    p.add_argument("--model", default=None)
+    p.add_argument("--runtime", choices=["vllm", "llama"], default=None)
+    p.add_argument("--json", action="store_true")
+
+    p = add("pool", "create or delete a router")
+    p.add_argument("action", choices=["create", "delete"])
+    p.add_argument("target", help="the router's name (create) or id (delete)")
+    p.add_argument("--models", default=None, help="deploy ids, cheapest first, comma separated")
+    p.add_argument("--mode", default="escalation",
+                   choices=["escalation", "classifier", "advisor", "stage", "round_robin"])
+    p.add_argument("--json", action="store_true")
+
+    p = add("skill", "the SKILL.md for coding agents (Claude Code, Codex)")
+    p.add_argument("action", nargs="?", default="install", choices=["install", "show", "path"])
 
     p_destroy = add("destroy", "destroy a deploy")
     p_destroy.add_argument("deploy_id")

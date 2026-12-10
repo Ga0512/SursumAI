@@ -17,7 +17,7 @@ const path = require("path");
 const vm = require("vm");
 
 // the dashboard is four plain scripts sharing globals, loaded in this order
-const SRC = ["app.js", "deployments.js", "wizard.js", "workspace.js"]
+const SRC = ["app.js", "markdown.js", "deployments.js", "wizard.js", "workspace.js"]
   .map((f) => path.join(__dirname, "..", "web", f));
 
 /* --- the smallest DOM that app.js can run against ------------------------ */

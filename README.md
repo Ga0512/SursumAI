@@ -17,7 +17,7 @@ Pick a model, click **Deploy**, and any OpenAI-compatible app can talk to it.
 
 ```bash
 # 1. install (WSL on Windows, Terminal on Linux/macOS)
-curl -fsSL https://github.com/Ga0512/SursumAI/raw/v1.0.40/install.sh | bash
+curl -fsSL https://github.com/Ga0512/SursumAI/raw/v1.0.41/install.sh | bash
 
 # 2. the browser opens at http://localhost:3000 — create an account,
 #    click "+ New", pick a model, click Deploy
@@ -76,7 +76,7 @@ Real deployments on a 6 GB NVIDIA GPU — Qwen3-0.6B and Qwen3-1.7B, live.
 Open a terminal (WSL on Windows, Terminal on Linux/macOS) and run:
 
 ```bash
-curl -fsSL https://github.com/Ga0512/SursumAI/raw/v1.0.40/install.sh | bash
+curl -fsSL https://github.com/Ga0512/SursumAI/raw/v1.0.41/install.sh | bash
 ```
 
 The installer downloads a **released tag** — never a moving branch — and
@@ -447,6 +447,10 @@ sursumai whoami                         # who am I logged in as?
 sursumai list                           # table of deployments
 sursumai pools                          # table of pools
 sursumai deploy <org/model>             # GGUF names auto-select llama-server
+sursumai deploy <org/model> --max-model-len 8192 --mtp   # the dashboard's Tuning, as flags
+sursumai machine --model <org/model>    # GPU, Docker, vLLM — and will it fit?
+sursumai events <id>                    # every status change, with the reason
+sursumai pool create team --models <small-id>,<large-id>  # a router, cheapest first
 sursumai chat <id> "hello"              # one message to a deployment…
 sursumai chat router "hello"            # …or to the router
 sursumai logs <id> --follow             # tail a deployment's log live
@@ -457,8 +461,24 @@ sursumai keys --revoke <id>             # revoke one
 ```
 
 Deployment ids can be abbreviated to any unambiguous prefix. Add `--json` to
-`status`, `list`, `pools` and `whoami` for machine-readable output. Every
-command exits non-zero on failure, so it's safe to use in scripts.
+`status`, `list`, `pools`, `events`, `machine` and `whoami` for machine-readable
+output. Every command exits non-zero on failure, so it's safe to use in scripts.
+
+### Let a coding agent run it
+
+`skills/sursumai/SKILL.md` teaches a coding agent (Claude Code, Codex, any agent
+that reads skills) to drive SursumAI for you: "deploy Qwen3-8B, test it and give
+me a key for my script". It uses the commands above, asks before anything that
+downloads gigabytes or removes something, and never touches your password.
+
+```bash
+sursumai skill            # install it for Claude Code (~/.claude) and Codex (~/.codex)
+sursumai skill show       # print it, to paste into any other agent
+```
+
+Start a new session of the agent afterwards so it picks the skill up. Log in
+yourself first (`sursumai login`): the agent uses that login and never asks for
+your password.
 
 ---
 

@@ -417,18 +417,7 @@ function fmtTokens(n) {
   return String(n);
 }
 
-/* Just enough markdown for model replies. The text is HTML-escaped first, so
-   nothing the model writes can become markup. */
-function renderMarkdown(text) {
-  let html = escapeHtml(text);
-  html = html.replace(/```[a-zA-Z0-9_-]*\n([\s\S]*?)```/g,
-                      (_, code) => `<pre class="md-pre"><code>${code.replace(/\n$/, "")}</code></pre>`);
-  html = html.replace(/`([^`\n]+)`/g, '<code class="md-code">$1</code>');
-  html = html.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
-  html = html.replace(/^#{1,6} +(.+)$/gm, "<strong>$1</strong>");
-  html = html.replace(/^([ \t]*)[-*] +/gm, "$1• ");
-  return html;
-}
+/* renderMarkdown, for model replies, lives in markdown.js */
 
 /* "Fast": ask for an answer without the model thinking first. The page sends
    the standard flag and the central turns it into what the model obeys. */

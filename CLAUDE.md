@@ -553,7 +553,27 @@ Os 3 processos **e as portas dos deploys (9000-9099)** escutam em `127.0.0.1`. E
   start que perdeu o deploy não lança nada. Como o redeploy para antes de
   subir, um start antigo ainda baixando cede a vez ao novo.
 - **Runtime que morre explica o porquê.** `_DEATHS` + `_why_it_died()` em `central/app.py` leem o log do deploy e devolvem uma frase com o próximo passo ("this model was not published quantized that way — set Quantization back to None"). Cada padrão veio de uma falha real numa GPU; não adivinhe, acrescente quando vir outra. Case o texto do **erro**, não o nome da opção: `trust_remote_code` aparece no dump de configuração do vLLM mesmo quando está ligado, e a mensagem mandava ligar o que já estava. O traceback continua em Logs.
-- **UI sem enchimento.** Card saudável não mostra o checklist do preflight (fica no Details); métrica que o runtime não exporta (llama: requests, TTFT, KV, latência, token/s) não vira quadrado com "—", some; o reasoning do modelo fica recolhido num `<details>`; markdown básico é renderizado com o HTML escapado antes (`renderMarkdown`). O card do pool mostra o estado real (verde só com todos os membros rodando, vermelho com menos de 2) e o modal de pool pré-seleciona do menor para o maior modelo (`paramsOf` pelo nome) — a ordem é a configuração do router.
+- **UI sem enchimento.** Card saudável não mostra o checklist do preflight (fica no Details); métrica que o runtime não exporta (llama: requests, TTFT, KV, latência, token/s) não vira quadrado com "—", some; o reasoning do modelo fica recolhido num `<details>`; a resposta é renderizada por `web/markdown.js` (abaixo). O card do pool mostra o estado real (verde só com todos os membros rodando, vermelho com menos de 2) e o modal de pool pré-seleciona do menor para o maior modelo (`paramsOf` pelo nome) — a ordem é a configuração do router.
+- **Resposta do modelo: markdown e TeX, sem biblioteca** (`web/markdown.js`,
+  carregado logo depois do `app.js`). O renderizador antigo era cinco regex no
+  texto inteiro: `**Aidan N. Gomez\* †**` aparecia com os asteriscos na tela,
+  `---` ficava como traços e fórmula era TeX cru. Agora lê blocos (código, `$$`
+  e `\[ \]`, títulos, linha, citação, listas aninhadas, tabela, parágrafo com
+  quebra de linha preservada) e depois as marcas de cada bloco. Tudo que o
+  modelo escreveu é escapado; link só `http(s)`. A matemática sai de
+  `texToHtml`, um leitor de TeX pequeno (frações, raízes, índices, grego,
+  `\mathbb`, matrizes, espaçamento de relação e operador como o TeX faz);
+  comando desconhecido aparece como texto, nunca some. KaTeX/MathJax ficaram de
+  fora pelo mesmo motivo do orb: sem build e sem internet garantida. `$5 e $10`
+  continua dinheiro. Testes em `tests/app_markdown.js` (node, pelo pytest).
+- **`skills/sursumai/SKILL.md` ensina um agente de código a operar o SursumAI**
+  pelo CLI (deploy, `events`, `machine`, `pool`, `keys`, chat). `sursumai skill`
+  copia para `~/.claude/skills/` e `~/.codex/skills/` (só onde o agente existe).
+  O skill manda perguntar antes de deploy, destroy e update, e nunca pedir a
+  senha: o login é o usuário que faz. `tests/test_cli_agent.py` garante que todo
+  comando e flag citado no skill existe no CLI e que todo campo que o `deploy`
+  manda é um que o `DeployRequest` lê — skill que ensina flag inexistente é o
+  agente errando com confiança.
 - O proxy de chat (`POST /deploys/{id}/chat`) aceita `messages: list[dict]` genérico, para o playground mandar `image_url` (data URL base64) em modelos de visão. O botão "Image" só habilita se o preflight trouxe `vision.ok`.
 - `requirements.txt` é mínimo e **todo pinado com `==`** (fastapi, uvicorn, huggingface_hub, python-dotenv, pillow): instalador que resolve "latest" dá um build diferente para cada usuário. vLLM vem da imagem docker, nunca do pip.
 - `VERSION` é lido por `/meta/update` e por `sursumai update`. O "latest" vem do **release mais novo** na API do GitHub, não de `raw/main/VERSION`; o update baixa o `install.sh` da própria tag e roda com `SURSUMAI_VERSION=v<X.Y.Z>`. Ao lançar: bump em `VERSION`, no `SURSUMAI_PINNED` do `install.sh`, no comando de instalação do README e do site (`site/index.html`, `site/site.js`), e publique o `SHA256SUMS` do tarball no release (o instalador aborta se o hash não bater, e só avisa se não houver hash publicado).
