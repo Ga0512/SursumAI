@@ -3,8 +3,9 @@
 # catalog tests run, and only then is the site published.
 #
 # Publishes the whole site/ folder of main, as a manual deploy would. Nothing
-# is committed back: the GGUF headers read on the way are kept in the Actions
-# cache, so a day only reads the headers of repos that changed.
+# is committed back: what each repo looked like (files, config, GGUF header)
+# is kept in catalog/cache.json in the Actions cache, so a day only reads the
+# repos that changed. Without that cache the build reads all of it (~20 min).
 #
 # Needs the secret CLOUDFLARE_API_TOKEN (a Cloudflare API token with
 # "Cloudflare Pages: Edit" on this account). Without it the job builds and
@@ -24,7 +25,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
 
@@ -36,11 +37,9 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements-dev.txt
 
-      # the last build's models.json, newer than the committed one; build.py
-      # only uses it to skip headers it already read
       - uses: actions/cache@v4
         with:
-          path: site/models/models.json
+          path: catalog/cache.json
           key: catalog-${{ github.run_id }}
           restore-keys: catalog-
 

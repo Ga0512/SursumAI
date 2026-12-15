@@ -27,30 +27,45 @@
   try { machine = localStorage.getItem(KEY) || ""; } catch {}
   if (select && [...select.options].some((o) => o.value === machine)) select.value = machine;
 
-  /* the list */
+  /* the list: hundreds of families, so the first PAGE until you search,
+     filter or ask for all of them */
+  const PAGE = 60;
   const list = $("#list");
   const fitText = JSON.parse(($("#fitText") || {}).textContent || "{}");
   const pressed = new Set();
+  let all = false;
+  const SORTS = {
+    downloads: (a, b) => b.dataset.downloads - a.dataset.downloads,
+    created: (a, b) => (b.dataset.created || "").localeCompare(a.dataset.created || ""),
+    trending: (a, b) => (b.dataset.trending - a.dataset.trending) || (b.dataset.downloads - a.dataset.downloads),
+  };
   function filter() {
     const q = ($("#q")?.value || "").trim().toLowerCase();
     const m = select?.value || "";
-    let shown = 0;
-    for (const row of $$(".mp-row", list)) {
+    const rows = $$(".mp-row", list).sort(SORTS[$("#sort")?.value] || SORTS.downloads);
+    list.append(...rows);
+    let matches = 0;
+    for (const row of rows) {
       const tags = (row.dataset.tags || "").split(" ");
       const ok = (!q || q.split(/\s+/).every((w) => row.dataset.search.includes(w)))
         && [...pressed].every((t) => tags.includes(t))
         && (!m || row.dataset.fits.split(" ").includes(m));
-      row.hidden = !ok;
-      if (ok) shown++;
+      if (ok) matches++;
+      row.hidden = !ok || (!all && !q && matches > PAGE);
       const where = $(".mp-where", row);
       const text = m && (fitText[row.dataset.slug] || {})[m];
       where.textContent = text ? `On your machine: ${text}` : where.dataset.default;
       where.classList.toggle("mp-fit", Boolean(text));
     }
-    $("#empty").hidden = shown > 0;
+    $("#empty").hidden = matches > 0;
+    const more = $("#more");
+    more.hidden = all || q || matches <= PAGE;
+    more.textContent = `Show all ${matches}`;
   }
   if (list) {
     $("#q").addEventListener("input", filter);
+    $("#sort").addEventListener("change", filter);
+    $("#more").addEventListener("click", () => { all = true; filter(); });
     for (const chip of $$(".mp-chip")) {
       chip.setAttribute("aria-pressed", "false");
       chip.addEventListener("click", () => {

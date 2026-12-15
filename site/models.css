@@ -35,6 +35,9 @@ a.mp-size:hover { background: #e3e0fd; }
 .mp-where { color: var(--ink); font-weight: 500; }
 .mp-where.mp-fit { color: var(--good); }
 .mp-empty { text-align: center; color: var(--muted); padding: 40px 0; }
+.mp-more { display: block; margin: 18px auto 0; border: 1px solid #e3e5ec; background: #fff; color: var(--ink); font: inherit; font-weight: 600; font-size: 14px; padding: 10px 20px; border-radius: 99px; cursor: pointer; }
+.mp-more:hover { border-color: #dcdaf9; }
+.mp-files summary a { color: var(--accent); }
 
 /* a family */
 .mp-fam .mp-tags { margin-top: 14px; }

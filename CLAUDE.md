@@ -566,45 +566,61 @@ Os 3 processos **e as portas dos deploys (9000-9099)** escutam em `127.0.0.1`. E
   comando desconhecido aparece como texto, nunca some. KaTeX/MathJax ficaram de
   fora pelo mesmo motivo do orb: sem build e sem internet garantida. `$5 e $10`
   continua dinheiro. Testes em `tests/app_markdown.js` (node, pelo pytest).
-- **Catálogo de modelos (`catalog/`, `sursumai.com/models`).** `families.json`
-  escolhe as famílias e os repositórios GGUF (do ranking de downloads do Hugging
-  Face); `hardware.json` lista as máquinas (Macs de 16 a 512 GB, NVIDIA de 12 a
-  141 GB, as de datacenter marcadas `rent`). `python catalog/build.py --pages`
-  pergunta ao Hugging Face e escreve `site/models/models.json` e as páginas
-  estáticas (`catalog/pages.py`, filtradas por `site/models.js`). A memória
-  **não** é chute por parâmetro: lê o cabeçalho do GGUF por HTTP Range e soma
-  arquivo + `mmproj` + KV cache do contexto + 0,8 GiB + 3%. O KV segue a
-  arquitetura: camada linear/recorrente não guarda cache (Qwen4: 10 de 40
-  camadas, 20 KB por token), camada de janela guarda só a janela e pode ter
-  cabeça menor (`key_length_swa` do Gemma 4, cujo padrão é um **array de bool**
-  — o leitor pulava, e o Gemma parecia três vezes maior), MLA guarda um latente
-  por camada. Mac usa 2/3 da memória até 36 GB e 3/4 acima; NVIDIA 94%. A
-  escolha é o arquivo mais fiel que deixa 32K de contexto (6 e 8 bits só com
-  folga, arquivo maior é mais lento); 2 bits **só** para modelo ≥ 100B; parte
-  na CPU só para MoE em placa de desktop (denso que transborda lê tudo pela CPU
-  a cada token); vLLM só em NVIDIA, com os pesos do repositório base contados
-  **só na raiz** (o `openai/gpt-oss` tem cópia em `original/`). Velocidade não
-  aparece: só número medido. O botão "Open in SursumAI" abre
-  `localhost:3000/#/new?model=…&ctx=…&mtp=1`, que o `takeDeployLink` do
-  `web/app.js` consome e o `openWizardWith` preenche — **nunca** sobe nada, a
-  pessoa passa pelos passos e aperta Deploy. Rodar o build achou um defeito do
-  deploy: repositório com **modelo rascunho** de speculative decoding
-  (`eagle3-*`, `dspark-*`, `dflash-*`) oferecia o rascunho como modelo, e o
+- **Catálogo de modelos (`catalog/`, `sursumai.com/models`).** **Ninguém escolhe
+  os modelos.** `catalog/build.py` lê o ranking do Hugging Face (texto e visão,
+  por downloads e em alta) e entra todo modelo de chat usado o bastante
+  (`catalog/rules.json`: piso de downloads, novo em alta com menos, orgs e palavras
+  de teste fora) que **o deploy consegue rodar**: a arquitetura está no registro do
+  vLLM e na lista do llama.cpp **das versões pinadas no agent** (`hub.runtimes()`
+  lê `IMAGE` e `BIN_VERSION` e baixa o código-fonte daquela tag) e cabe numa das
+  máquinas de `hardware.json`. Foi assim que se viu que o vLLM 0.21 não carrega o
+  Qwen4 — o catálogo antigo, feito à mão, oferecia. **Um modelo é o repositório
+  original**; GGUF feito dele é o caminho do llama.cpp, upload FP8/AWQ/GPTQ é um
+  caminho menor do vLLM, cópia em outra conta (unsloth/Qwen3-8B) é o mesmo modelo,
+  e os downloads de todos somam no dele — a relação vem das tags `base_model:` do
+  Hub, e GGUF que não diz de onde veio casa pelo nome (`stem`). O GGUF escolhido é
+  o primeiro de `gguf_publishers` que tem um que o deploy aceita. vLLM fica de fora
+  quando o original é gated (o deploy não teria o token) ou a arquitetura não está
+  na versão pinada, e a página diz qual dos dois; NVFP4 fica de fora (só Blackwell).
+  Famílias saem do nome (`family_of`: sem tamanhos, datas, instruct/it).
+  **Memória** (`catalog/memory.py`): arquivo + `mmproj` + KV do contexto + 0,8 GiB +
+  3%, com o KV lido do cabeçalho do GGUF por HTTP Range ou, sem GGUF, do
+  `config.json` (`from_config`: `text_config`, `layer_types`,
+  `hybrid_override_pattern`, MLA; layout que não entende conta todas as camadas,
+  errando para mais). Camada linear não guarda cache (Qwen4: 10 de 40), camada de
+  janela guarda só a janela e pode ter cabeça menor (`key_length_swa`; o padrão do
+  Gemma 4 é **array de bool**, que o leitor pulava), MLA guarda um latente.
+  **Conselho** (`catalog/advice.py`): Mac usa 2/3 da memória até 36 GB e 3/4
+  acima, NVIDIA 94%; o GGUF mais fiel que deixa 32K (6 e 8 bits só com folga);
+  2 bits **só** para ≥ 100B; parte na CPU só para MoE em placa de desktop; vLLM só
+  em NVIDIA, com 90% da placa, o original se deixa 32K e senão o upload menor;
+  pesos contados **só na raiz** do repositório (o `openai/gpt-oss` tem cópia em
+  `original/`). Os comandos levam `--runtime` quando o nome do repositório não diz,
+  e o link `localhost:3000/#/new?model=…&ctx=…&rt=…&mtp=1` (`takeDeployLink` no
+  `web/app.js`, `openWizardWith` no `wizard.js`) abre o formulário preenchido e
+  **nunca** sobe nada. Velocidade não aparece: só número medido. **Atualiza
+  sozinho todo dia** (`.github/workflows/catalog.yml`, 06:17 UTC): build, testes do
+  catálogo e só então `wrangler pages deploy` do `site/` inteiro do `main` — o
+  que está no `main` em `site/` vai ao ar no dia seguinte. O que cada repositório
+  tinha fica em `catalog/cache.json` (fora do git, no cache do Actions) com o
+  commit em que foi lido, então um dia só lê o que mudou; sem o cache é ~20 min.
+  Proteções para rodar sem ninguém olhando: o Hub ritmado e o 429 esperado;
+  modelo que falha no dia **mantém a entrada de ontem**; catálogo que encolhe mais
+  de 20% não é escrito; o cache guarda o cabeçalho e o `config.json` **crus** e a
+  conta é refeita a cada build, então corrigir a conta não baixa nada de novo — só
+  mudar o leitor do GGUF invalida (`parser_version()`, hash das funções). O secret `CLOUDFLARE_API_TOKEN`
+  (Pages: Edit) é o que publica. Rodar o catálogo achou um defeito do deploy:
+  repositório com **modelo rascunho** de speculative decoding (`eagle3-*`,
+  `dspark-*`, `dflash-*`) oferecia o rascunho como modelo, e o
   `gpt-oss-120b-MXFP4.gguf` não era reconhecido — `_DRAFTS` e o regex do
   `gguf_quant` (com o espelho no `wizard.js`) resolvem. `catalog/` não vai no
-  tarball. Testes em `tests/test_catalog.py`, incluindo que todo comando das
-  páginas usa flag que o CLI conhece. **Atualiza sozinho todo dia**
-  (`.github/workflows/catalog.yml`, 06:17 UTC): build, testes do catálogo e só
-  então `wrangler pages deploy` do `site/` inteiro do `main` — então o que
-  está no `main` em `site/` vai ao ar no dia seguinte, commitado ou não lançado.
-  Nada volta para o repositório; os cabeçalhos lidos ficam no cache do Actions.
-  Precisa do secret `CLOUDFLARE_API_TOKEN` (Pages: Edit); sem ele o job builda,
-  testa e avisa que não publicou. Três proteções para rodar sem ninguém olhando:
-  repositório que falha no dia (gated, fora do ar) **mantém a entrada de
-  ontem**; catálogo que encolhe mais de 20% de uma vez não é escrito; e o
-  cabeçalho guardado é relido quando o código que o interpreta muda
-  (`reader_version()`, hash das funções), senão uma correção no leitor só
-  chegaria a cada modelo no próximo commit do repositório dele.
+  tarball. **As páginas não ficam no git** — só o `site/models/models.json` (os
+  testes e o "mantém o de ontem" leem dele); antes de um `wrangler pages deploy`
+  à mão, rode `python -m catalog.pages`, senão o `/models` sai sem páginas. Mudou
+  as regras de propósito e o catálogo encolheu mais de 20%? `--allow-shrink`.
+  Finetune de terceiro precisa de 100 mil downloads (original, 20 mil); base,
+  pré-treinado, NSFW e uncensored/abliterated ficam de fora. Testes em
+  `tests/test_catalog.py`.
 - **`skills/sursumai/SKILL.md` ensina um agente de código a operar o SursumAI**
   pelo CLI (deploy, `events`, `machine`, `pool`, `keys`, chat). `sursumai skill`
   copia para `~/.claude/skills/` e `~/.codex/skills/` (só onde o agente existe).

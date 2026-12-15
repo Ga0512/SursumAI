@@ -13,3 +13,10 @@ ROADMAP.md
 MVP.md
 .pytest_cache/
 .claude/settings.local.json
+
+# the model catalog's memory of what each Hugging Face repo looked like
+catalog/cache.json
+# the /models pages are written from site/models/models.json by catalog/pages.py,
+# every day by the catalog workflow; only the data is kept in git
+site/models/*/
+site/models/index.html

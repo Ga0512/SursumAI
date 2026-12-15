@@ -1,4 +1,4 @@
-"""The /models pages, written from site/models.json (catalog/build.py).
+"""The /models pages, written from site/models/models.json (catalog/build.py).
 
     python -m catalog.pages      # rewrite the pages without asking Hugging Face
 
@@ -12,6 +12,7 @@ import datetime as dt
 import html
 import json
 import re
+import shutil
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -56,6 +57,14 @@ def day(iso: str | None) -> str:
     return f"{d:%b} {d.day}, {d.year}"
 
 
+def variant(name: str) -> str:
+    """What sets a model apart inside its family, in full: 4B-Instruct-2507."""
+    from catalog.build import family_of
+    fam = family_of(name)
+    rest = name[len(fam):].strip("-_ ") if name.lower().startswith(fam.lower()) else ""
+    return rest or name
+
+
 def size_label(name: str, family: str) -> str:
     """What sets this model apart inside its family: 35B-A3B, E4B, Mini."""
     m = re.search(r"(?<![\w.])(E?\d+(?:\.\d+)?[Bb](?:-A\d+(?:\.\d+)?B)?)(?![\w])", name)
@@ -77,9 +86,14 @@ def tags(m: dict) -> list[str]:
     out = [t for key, t, _, _ in FEATURES if m.get(key)]
     if is_moe(m):
         out.append("MoE")
-    if m["a"]["mtp"]:
+    if (m.get("gguf") or {}).get("mtp") or (m.get("vllm") or {}).get("mtp"):
         out.append("Faster replies")
+    out += [name for key, name in (("vllm", "vLLM"), ("gguf", "llama.cpp")) if m.get(key)]
     return out
+
+
+def tag_key(t: str) -> str:
+    return t.lower().replace(" ", "-")
 
 
 def family_tags(f: dict) -> list[str]:
@@ -129,7 +143,7 @@ def smallest(f: dict, machines: list[dict], kind: str) -> str | None:
 
 def how(o: dict) -> str:
     if o["runtime"] == "vllm":
-        return "vLLM, original weights"
+        return f"vLLM, {o['weights']} weights"
     extra = ", part on the CPU" if o.get("offload") else ""
     return f"{o['quant']} ({o['bits']}-bit, {QUALITY.get(o['bits'], '')}){extra}"
 
@@ -210,23 +224,25 @@ def index(doc: dict) -> str:
     for f in doc["families"]:
         fits = fits_somewhere(f, machines)
         ftags = family_tags(f)
-        sizes = "".join(f'<span class="mp-size">{e(size_label(m["name"], f["name"]))}</span>' for m in f["models"])
+        sizes = "".join(f'<span class="mp-size">{e(s)}</span>'
+                        for s in dict.fromkeys(size_label(m["name"], f["name"]) for m in f["models"]))
         where = " · ".join(x for x in (smallest(f, machines, "mac"), smallest(f, machines, "nvidia")) if x)
         downloads = sum(m["downloads"] or 0 for m in f["models"])
-        search = " ".join([f["name"], f["slug"]] + [m["name"] for m in f["models"]] + [f["models"][0]["publisher"]])
+        search = " ".join([f["name"], f["slug"], f["org"], f["publisher"]] + [m["id"] for m in f["models"]])
         fit_text[f["slug"]] = {}
         for mc in machines:
             # the largest model that runs well here (4 bits or more, at least
             # 16K of context); failing that, the largest that runs at all
             found = [(m, o) for m in f["models"] for o in options(m, mc["id"])[:1]]
             good = [x for x in found if (x[1].get("bits") or 16) >= 4 and x[1]["context"] >= 16384]
+            whole = [x for x in good if not x[1].get("offload")]       # all on the card beats part on the CPU
             if found:
-                m, o = (good or found)[-1]
+                m, o = (whole or good or found)[-1]
                 fit_text[f["slug"]][mc["id"]] = (
                     f"{size_label(m['name'], f['name'])} at {o.get('quant') or 'full size'}, "
                     f"{tokens(o['context'])} context{', part on the CPU' if o.get('offload') else ''}")
         rows.append(f"""
-  <li class="mp-row" data-slug="{e(f['slug'])}" data-search="{e(search.lower())}" data-tags="{e(' '.join(t.lower() for t in ftags))}" data-fits="{e(' '.join(fits))}" data-created="{e(newest(f))}">
+  <li class="mp-row" data-slug="{e(f['slug'])}" data-search="{e(search.lower())}" data-tags="{e(' '.join(tag_key(t) for t in ftags))}" data-fits="{e(' '.join(fits))}" data-created="{e(newest(f))}" data-downloads="{downloads}" data-trending="{int(any(m.get('trending') for m in f['models']))}">
     <a href="{e(f['slug'])}/">
       <div class="mp-row-head"><h2>{e(f['name'])}</h2><span class="mp-new" hidden>New</span></div>
       <p class="mp-blurb">{e(blurb(f))}</p>
@@ -237,27 +253,37 @@ def index(doc: dict) -> str:
         <span class="mp-ago" data-date="{e(max(m['updated'] or '' for m in f['models']))}">updated {e(day(max(m['updated'] or '' for m in f['models'])))}</span></div>
     </a>
   </li>""")
-    chips = "".join(f'<button type="button" class="mp-chip" data-tag="{e(t.lower())}">{e(t)}</button>'
-                    for t in ["New", "Vision", "Thinking", "Tools", "Code", "MoE", "Faster replies"])
+    chips = "".join(f'<button type="button" class="mp-chip" data-tag="{e(tag_key(t))}">{e(t)}</button>'
+                    for t in ["New", "Vision", "Thinking", "Tools", "Code", "MoE", "Faster replies", "vLLM",
+                              "llama.cpp"])
+    total = sum(len(f["models"]) for f in doc["families"])
+    rt = doc.get("runtimes") or {}
     body = f"""
 <header class="mp-head">
   <h1>Models</h1>
-  <p>Open models you can run with SursumAI, and the machine each one needs. Sizes come from the files on
-    Hugging Face; the memory each needs is worked out from the model itself.</p>
+  <p>{total} open models from Hugging Face that SursumAI runs, and the machine each one needs. Every chat
+    model people actually use gets in, as long as vLLM {e(rt.get("vllm", ""))} or llama.cpp {e(rt.get("llama", ""))}
+    (the versions SursumAI deploys) can load it. Updated every day; the memory each needs is worked out from
+    the model itself.</p>
 </header>
 <div class="mp-filters">
   <input id="q" type="search" placeholder="Search models" autocomplete="off" aria-label="Search models">
   {machine_select(machines, "Runs on")}
+  <label class="mp-pick mp-sort"><span>Sort</span><select id="sort">
+    <option value="downloads">Most used</option><option value="created">Newest</option>
+    <option value="trending">Trending</option></select></label>
   <div class="mp-chips">{chips}</div>
 </div>
 <ul class="mp-list" id="list">{''.join(rows)}
 </ul>
 <p class="mp-empty" id="empty" hidden>Nothing matches. Try another machine or fewer filters.</p>
+<button type="button" class="mp-more" id="more" hidden></button>
 <script type="application/json" id="fitText">{json.dumps(fit_text)}</script>
 """
     return page("Open models you can run locally, and the machine each one needs | SursumAI",
-                "Qwen, Gemma, DeepSeek, gpt-oss and more: which Mac or NVIDIA GPU runs each model, at which "
-                "quantization and context, with the command to deploy it.",
+                f"{total} open models, from Qwen, Gemma, DeepSeek, gpt-oss and more: which Mac or NVIDIA GPU "
+                "runs each one, on vLLM or llama.cpp, at which quantization and context, with the command to "
+                "deploy it.",
                 "/models/", body, doc["built"])
 
 
@@ -304,13 +330,40 @@ def model_section(m: dict, f: dict, machines: list[dict]) -> str:
         start = f"""<div class="mp-start"><span>Start here</span><code>{e(best['command'])}</code>
       <button type="button" class="mp-copy" data-copy="{e(best['command'])}">Copy</button></div>"""
 
-    qrows = "".join(
-        f"<tr><th>{e(q['quant'])}</th><td>{q['bits']}-bit, {e(QUALITY.get(q['bits'], ''))}</td>"
-        f"<td>{e(gb(q['size']))}</td><td>{e(gb(_need(m, q, 8192)))}</td><td>{e(gb(_need(m, q, min(32768, a['context'] or 32768))))}</td></tr>"
-        for q in m["quants"])
+    files = ""
+    if m.get("gguf"):
+        qrows = "".join(
+            f"<tr><th>{e(q['quant'])}</th><td>{q['bits']}-bit, {e(QUALITY.get(q['bits'], ''))}</td>"
+            f"<td>{e(gb(q['size']))}</td><td>{e(gb(_need(m, q, 8192)))}</td>"
+            f"<td>{e(gb(_need(m, q, min(32768, a['context'] or 32768))))}</td></tr>"
+            for q in m["gguf"]["quants"])
+        files += f"""
+  <details class="mp-files"><summary>llama.cpp: every GGUF in <a href="https://huggingface.co/{e(m['gguf']['repo'])}" target="_blank" rel="noopener">{e(m['gguf']['repo'])}</a> ({len(m['gguf']['quants'])})</summary>
+    <div class="mp-table"><table>
+      <thead><tr><th>Quantization</th><th>Quality</th><th>File</th><th>Memory, 8K context</th><th>Memory, 32K</th></tr></thead>
+      <tbody>{qrows}</tbody>
+    </table></div>
+  </details>"""
+    if m.get("vllm"):
+        wrows = "".join(
+            f'<tr><th>{e(w["label"])}</th><td><a href="https://huggingface.co/{e(w["repo"])}" target="_blank" '
+            f'rel="noopener">{e(w["repo"])}</a></td><td>{e(gb(w["size"]))}</td></tr>' for w in m["vllm"]["weights"])
+        files += f"""
+  <details class="mp-files"><summary>vLLM: the weights it can load ({len(m['vllm']['weights'])})</summary>
+    <div class="mp-table"><table>
+      <thead><tr><th>Weights</th><th>Repository</th><th>Size</th></tr></thead>
+      <tbody>{wrows}</tbody>
+    </table></div>
+  </details>"""
 
     notes = []
-    if a["mtp"]:
+    why = m.get("no_vllm")
+    if why == "gated":
+        notes.append("The original weights need a Hugging Face login, so vLLM is not offered here; "
+                     "the GGUF runs without one.")
+    elif why == "arch":
+        notes.append("The vLLM version SursumAI deploys does not load this model yet; llama.cpp does.")
+    if (m.get("gguf") or {}).get("mtp") or (m.get("vllm") or {}).get("mtp"):
         notes.append("This model has an MTP layer. Add <code>--mtp</code> (Faster replies in the dashboard) and "
                      "it guesses the next tokens and checks them in one step: the same answer, sooner.")
     if m["vision"]:
@@ -323,7 +376,7 @@ def model_section(m: dict, f: dict, machines: list[dict]) -> str:
 <section class="mp-model" id="{e(m['name'])}">
   <div class="mp-model-head">
     <h2>{e(m['name'])}</h2>
-    <a class="mp-hf" href="https://huggingface.co/{e(m['repo'])}" target="_blank" rel="noopener">{e(m['repo'])} on Hugging Face</a>
+    <a class="mp-hf" href="https://huggingface.co/{e(m['id'])}" target="_blank" rel="noopener">{e(m['id'])} on Hugging Face</a>
   </div>
   <p class="mp-facts">{' · '.join(e(x) for x in facts)}</p>
   <div class="mp-tags">{''.join(f'<span>{e(t)}</span>' for t in tags(m))}</div>
@@ -333,18 +386,12 @@ def model_section(m: dict, f: dict, machines: list[dict]) -> str:
     <thead><tr><th>Machine</th><th>Runs it as</th><th>Context</th><th>Memory</th><th></th></tr></thead>
     <tbody>{''.join(rows)}</tbody>
   </table></div>
-  {''.join(f'<p class="mp-note">{n}</p>' for n in notes)}
-  <details class="mp-files"><summary>Every file ({len(m['quants'])})</summary>
-    <div class="mp-table"><table>
-      <thead><tr><th>Quantization</th><th>Quality</th><th>File</th><th>Memory, 8K context</th><th>Memory, 32K</th></tr></thead>
-      <tbody>{qrows}</tbody>
-    </table></div>
-  </details>
+  {''.join(f'<p class="mp-note">{n}</p>' for n in notes)}{files}
 </section>"""
 
 
 def _need(m: dict, q: dict, ctx: int) -> int:
-    from catalog.build import need
+    from catalog.advice import need
     return need(m, q, ctx)
 
 
@@ -354,7 +401,7 @@ def family_page(f: dict, doc: dict) -> str:
     jump = ""
     if len(f["models"]) > 1:
         jump = '<div class="mp-sizes mp-jump">' + "".join(
-            f'<a class="mp-size" href="#{e(m["name"])}">{e(size_label(m["name"], f["name"]))}</a>'
+            f'<a class="mp-size" href="#{e(m["name"])}">{e(variant(m["name"]))}</a>'
             for m in f["models"]) + "</div>"
     sections = "".join(model_section(m, f, machines) for m in f["models"])
     body = f"""
@@ -371,7 +418,8 @@ def family_page(f: dict, doc: dict) -> str:
 <p class="mp-fine">Memory is an estimate: the file, the context you choose, and what the runtime needs on top.
   On a Mac the GPU gets about two thirds of the memory on smaller machines and three quarters on larger ones,
   and the table already counts that. Leave some room for everything else you have open.
-  "Part on the CPU" assumes a PC with 64 GB of RAM: slower, and the usual way to run a big MoE on a desktop card.</p>
+  "Part on the CPU" assumes a PC with 64 GB of RAM: slower, and the usual way to run a big MoE on a desktop card.
+  vLLM keeps 90% of the card for itself and only runs on NVIDIA.</p>
 """
     names = ", ".join(m["name"] for m in f["models"])
     smallest_mac = smallest(f, machines, "mac")
@@ -385,6 +433,10 @@ def family_page(f: dict, doc: dict) -> str:
 def write(doc: dict) -> None:
     out = SITE / "models"
     out.mkdir(exist_ok=True)
+    slugs = {f["slug"] for f in doc["families"]}
+    for d in out.iterdir():                     # a family that left the catalog takes its page along
+        if d.is_dir() and d.name not in slugs and (d / "index.html").exists():
+            shutil.rmtree(d)
     (out / "index.html").write_text(index(doc), encoding="utf-8", newline="\n")
     for f in doc["families"]:
         d = out / f["slug"]

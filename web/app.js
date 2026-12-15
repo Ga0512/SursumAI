@@ -239,7 +239,8 @@ function takeDeployLink() {
   if (!m) return null;
   const q = new URLSearchParams(m[1]);
   history.replaceState(null, "", "#/deployments");
-  return { model: q.get("model") || "", ctx: q.get("ctx"), mtp: q.get("mtp") === "1", mem: q.get("mem") };
+  return { model: q.get("model") || "", ctx: q.get("ctx"), mtp: q.get("mtp") === "1", mem: q.get("mem"),
+           rt: q.get("rt") };
 }
 
 function renderRoute() {

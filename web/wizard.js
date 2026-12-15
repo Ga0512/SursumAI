@@ -532,10 +532,10 @@ function openWizard() {
 const openModal = openWizard;   // the Pro module opens it by this name
 
 /* The form, filled in from a link on sursumai.com/models (takeDeployLink). */
-async function openWizardWith({ model, ctx, mtp, mem }) {
+async function openWizardWith({ model, ctx, mtp, mem, rt }) {
   if (!/^[\w.-]+\/[\w.-]+(:[\w.-]+)?$/.test(model)) return;
   await openWizard();
-  setRuntimeForModel(/gguf/i.test(model.split(":")[0]) ? "llama" : "vllm");
+  setRuntimeForModel(rt === "vllm" || rt === "llama" ? rt : /gguf/i.test(model.split(":")[0]) ? "llama" : "vllm");
   setModelField(model);
   if (/^\d{3,7}$/.test(ctx || "")) document.getElementById("f_len").value = ctx;
   if (/^(0?\.\d+|1)$/.test(mem || "")) document.getElementById("f_mem").value = mem;

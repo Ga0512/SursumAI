@@ -1,0 +1,38 @@
+{
+  "_about": "What enters sursumai.com/models. The catalog is not a hand-picked list: every chat model on Hugging Face that is used enough, that the pinned vLLM or llama.cpp can load, and that fits one of the machines in hardware.json. A model is its original repository; GGUF files and FP8/AWQ uploads of it are ways to run it, and their downloads count as its own.",
+
+  "pipelines": ["text-generation", "image-text-to-text"],
+  "ranking_by_downloads": 3000,
+  "ranking_by_trending": 300,
+
+  "_min_downloads": "last 30 days, the original and every upload of it together",
+  "min_downloads": 20000,
+  "_finetune": "someone else's finetune or merge of a model needs more: the long tail of community finetunes is where the junk is",
+  "finetune_min_downloads": 100000,
+  "_new": "a model younger than new_days that is trending gets in with fewer downloads: a release from yesterday has no month of downloads yet",
+  "new_days": 45,
+  "new_min_downloads": 2000,
+  "created_after": "2024-01-01",
+  "min_params": 300000000,
+  "max_models": 900,
+
+  "_exclude": "tests, toys and repos that exist to be pulled by CI, not run",
+  "exclude_orgs": ["hf-internal-testing", "trl-internal-testing", "hf-tiny-model-private", "peft-internal-testing", "optimum-internal-testing", "katuni4ka", "yujiepan", "llamafactory", "echarlaix", "fxmarty", "michaelbenayoun", "HuggingFaceM4", "openai-community", "distilbert", "EleutherAI", "facebook", "bigscience"],
+  "exclude_words": ["tiny", "random", "dummy", "debug", "test", "toy", "reward", "-prm", "embedding", "classifier", "-mlx", "-awq-", "-bnb-", "nsfw", "base", "pt", "uncensored", "uncencored", "abliterated", "heretic"],
+
+  "_gguf_publishers": "when a model has GGUF uploads from several people, the first of these that has one wins; after them, the most downloaded",
+  "gguf_publishers": ["unsloth", "ggml-org", "bartowski", "lmstudio-community"],
+  "_reuploaders": "accounts that publish copies of the original weights under the same name; a copy is the original, not a model of its own",
+  "reuploaders": ["unsloth", "mlx-community", "lmstudio-community", "bartowski", "RedHatAI", "nvidia", "Mungert", "second-state", "QuantFactory", "mradermacher", "TheBloke"],
+  "_vllm_quants": "pre-quantized uploads vLLM loads directly, offered when the original does not fit a card",
+  "vllm_quant_methods": ["fp8", "compressed-tensors", "awq", "gptq", "modelopt"],
+  "vllm_quant_publishers": ["RedHatAI", "nvidia", "Qwen", "neuralmagic", "QuixiAI"],
+
+  "publishers": {"Qwen": "Qwen", "google": "Google", "deepseek-ai": "DeepSeek", "zai-org": "Z.ai", "THUDM": "Z.ai",
+                 "moonshotai": "Moonshot AI", "openai": "OpenAI", "nvidia": "NVIDIA", "LiquidAI": "Liquid AI",
+                 "mistralai": "Mistral", "meta-llama": "Meta", "microsoft": "Microsoft", "ibm-granite": "IBM",
+                 "HuggingFaceTB": "Hugging Face", "allenai": "Ai2", "tencent": "Tencent", "baidu": "Baidu",
+                 "MiniMaxAI": "MiniMax", "stepfun-ai": "StepFun", "inclusionAI": "Ant Group", "XiaomiMiMo": "Xiaomi",
+                 "CohereLabs": "Cohere", "ServiceNow-AI": "ServiceNow", "swiss-ai": "Swiss AI", "arcee-ai": "Arcee",
+                 "tiiuae": "TII", "PrimeIntellect": "Prime Intellect", "NousResearch": "Nous Research"}
+}
