@@ -17,6 +17,7 @@
     <nav class="nav">
       <a class="logo" href="/"><svg class="logo-mark" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800"><rect width="800" height="800" fill="#0a2540"/><path d="M208 384A192 192 0 0 1 592 384Z" fill="#8f88ff"/><rect x="160" y="440" width="480" height="64" rx="32" fill="#fff"/><rect x="248" y="544" width="304" height="64" rx="32" fill="#fff" opacity=".5"/></svg>SursumAI</a>
       <div class="site-links">
+        <a class="btn btn-ghost" href="/models/">Models</a>
         <a class="btn btn-ghost" href="/#pricing">Pricing</a>
         <a class="btn btn-ghost" href="https://github.com/Ga0512/SursumAI" target="_blank" rel="noopener">GitHub</a>
         <a class="btn btn-primary" href="/#install">Install</a>
@@ -48,7 +49,7 @@
         <p>One command. It brings its own Python, the llama.cpp binary and the GPU
           setup — nothing to install first. On Windows, run it inside WSL (Ubuntu),
           not PowerShell.</p>
-        <pre><code>curl -fsSL https://github.com/Ga0512/SursumAI/raw/v1.0.41/install.sh | bash
+        <pre><code>curl -fsSL https://github.com/Ga0512/SursumAI/raw/v1.0.42/install.sh | bash
 sursumai</code></pre>
         <p>The dashboard opens at <code>http://localhost:3000</code>. Create an account
           there — it is local, stored on your machine — then <b>New deployment</b>, pick
@@ -84,6 +85,10 @@ print(r.choices[0].message.content)</code></pre>
           dashboard reads the repository and lists the quantizations with their sizes;
           from the API, name the file with a colon:</p>
         <pre><code>"model": "unsloth/Qwen3.8-27B-GGUF:Q4_K_S"</code></pre>
+        <p>Not sure which one your machine runs? <a href="/models/">The model catalog</a>
+          lists the popular ones with the quantization and context that fit each Mac and
+          NVIDIA card, the command to deploy it, and a button that opens New deployment in
+          your SursumAI already filled in.</p>
         <p>Rule of thumb for speed, and it is just division:</p>
         <pre><code>tokens/s ≈ GPU memory bandwidth ÷ model file size × 0.7</code></pre>
         <p>Measured, same 27B model at Q4 (16 GB), same prompt:</p>
@@ -219,16 +224,26 @@ sursumai machine --model Qwen/Qwen3-8B   # will it fit here?
 sursumai update       # upgrade to the latest release
 sursumai uninstall    # remove it from this computer</code></pre>
 
-        <h2 id="agents">Let a coding agent run it</h2>
-        <p>SursumAI ships a skill for coding agents such as Claude Code and Codex. With it
-          you can ask the agent "deploy Qwen3-8B, test it and give me a key for my script",
-          and it does the work with the commands above: it checks that the model fits, asks
-          before downloading gigabytes or removing anything, reads the reason when a
-          deployment fails, and never touches your password.</p>
-        <pre><code>sursumai login        # log in yourself first
-sursumai skill        # install it for Claude Code and Codex
-sursumai skill show   # print it, to paste into any other agent</code></pre>
-        <p>Start a new session of the agent afterwards so it picks the skill up.</p>
+        <h2 id="agents">Run it with your coding agent</h2>
+        <p>SursumAI ships a skill, a <code>SKILL.md</code> file, that teaches a coding agent such as
+          Claude Code or Codex to run SursumAI for you. Then you ask in plain words: "deploy Qwen3-8B,
+          test it and give me a key for my script", "why did my deployment fail?", "put the 8B and the
+          32B behind a router". The agent does it with the commands above.</p>
+        <p><b>Claude Code or Codex.</b> Log in yourself, install the skill, and open a new session of
+          the agent so it picks the skill up:</p>
+        <pre><code>sursumai login        # you, once; the agent never asks for your password
+sursumai skill        # copies it to ~/.claude/skills and ~/.codex/skills</code></pre>
+        <p><b>Any other agent.</b> Paste this into it:</p>
+        <pre><code>Read https://sursumai.com/skill.md and use it to run SursumAI on this machine for me.</code></pre>
+        <p>Or print the file with <code>sursumai skill show</code> and give it to the agent however it
+          takes instructions. <a href="skill.md">Read the skill</a>.</p>
+        <p>What it does on its own: check what this machine can run and whether a model fits
+          (<code>sursumai machine</code>), watch a deployment come up, read the reason when one fails
+          (<code>sursumai events</code>, <code>sursumai logs</code>), chat with a model to test it, list
+          deployments and routers. What it asks you first: every deployment (it downloads gigabytes and
+          takes memory), removing anything it did not create, updating SursumAI, and installing vLLM.
+          It hands over a new API key once and keeps it in an environment variable or your
+          <code>.env</code>, never in a file it commits.</p>
 
         <h2 id="trouble">When something breaks</h2>
         <dl class="docs-faq">
@@ -262,7 +277,7 @@ sursumai skill show   # print it, to paste into any other agent</code></pre>
 
         <div class="docs-cta">
           <h2>Install it</h2>
-          <div class="term" data-copy="curl -fsSL https://github.com/Ga0512/SursumAI/raw/v1.0.41/install.sh | bash">
+          <div class="term" data-copy="curl -fsSL https://github.com/Ga0512/SursumAI/raw/v1.0.42/install.sh | bash">
         <div class="term-bar">
           <span class="term-dots"><i></i><i></i><i></i></span>
           <span class="term-name">bash</span>
@@ -271,7 +286,7 @@ sursumai skill show   # print it, to paste into any other agent</code></pre>
             <span>Copy</span>
           </button>
         </div>
-        <pre class="term-body"><span class="term-prompt">$</span> <span class="term-cmd">curl</span> <span class="term-flag">-fsSL</span> <span class="term-url">https://github.com/Ga0512/SursumAI/raw/v1.0.41/install.sh</span> <span class="term-pipe">|</span> <span class="term-cmd">bash</span></pre>
+        <pre class="term-body"><span class="term-prompt">$</span> <span class="term-cmd">curl</span> <span class="term-flag">-fsSL</span> <span class="term-url">https://github.com/Ga0512/SursumAI/raw/v1.0.42/install.sh</span> <span class="term-pipe">|</span> <span class="term-cmd">bash</span></pre>
       </div>
           <p class="install-note">Something missing here?
             <a href="https://github.com/Ga0512/SursumAI/issues" target="_blank" rel="noopener">Open an issue</a> —

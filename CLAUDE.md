@@ -566,6 +566,34 @@ Os 3 processos **e as portas dos deploys (9000-9099)** escutam em `127.0.0.1`. E
   comando desconhecido aparece como texto, nunca some. KaTeX/MathJax ficaram de
   fora pelo mesmo motivo do orb: sem build e sem internet garantida. `$5 e $10`
   continua dinheiro. Testes em `tests/app_markdown.js` (node, pelo pytest).
+- **Catálogo de modelos (`catalog/`, `sursumai.com/models`).** `families.json`
+  escolhe as famílias e os repositórios GGUF (do ranking de downloads do Hugging
+  Face); `hardware.json` lista as máquinas (Macs de 16 a 512 GB, NVIDIA de 12 a
+  141 GB, as de datacenter marcadas `rent`). `python catalog/build.py --pages`
+  pergunta ao Hugging Face e escreve `site/models/models.json` e as páginas
+  estáticas (`catalog/pages.py`, filtradas por `site/models.js`). A memória
+  **não** é chute por parâmetro: lê o cabeçalho do GGUF por HTTP Range e soma
+  arquivo + `mmproj` + KV cache do contexto + 0,8 GiB + 3%. O KV segue a
+  arquitetura: camada linear/recorrente não guarda cache (Qwen4: 10 de 40
+  camadas, 20 KB por token), camada de janela guarda só a janela e pode ter
+  cabeça menor (`key_length_swa` do Gemma 4, cujo padrão é um **array de bool**
+  — o leitor pulava, e o Gemma parecia três vezes maior), MLA guarda um latente
+  por camada. Mac usa 2/3 da memória até 36 GB e 3/4 acima; NVIDIA 94%. A
+  escolha é o arquivo mais fiel que deixa 32K de contexto (6 e 8 bits só com
+  folga, arquivo maior é mais lento); 2 bits **só** para modelo ≥ 100B; parte
+  na CPU só para MoE em placa de desktop (denso que transborda lê tudo pela CPU
+  a cada token); vLLM só em NVIDIA, com os pesos do repositório base contados
+  **só na raiz** (o `openai/gpt-oss` tem cópia em `original/`). Velocidade não
+  aparece: só número medido. O botão "Open in SursumAI" abre
+  `localhost:3000/#/new?model=…&ctx=…&mtp=1`, que o `takeDeployLink` do
+  `web/app.js` consome e o `openWizardWith` preenche — **nunca** sobe nada, a
+  pessoa passa pelos passos e aperta Deploy. Rodar o build achou um defeito do
+  deploy: repositório com **modelo rascunho** de speculative decoding
+  (`eagle3-*`, `dspark-*`, `dflash-*`) oferecia o rascunho como modelo, e o
+  `gpt-oss-120b-MXFP4.gguf` não era reconhecido — `_DRAFTS` e o regex do
+  `gguf_quant` (com o espelho no `wizard.js`) resolvem. `catalog/` não vai no
+  tarball. Testes em `tests/test_catalog.py`, incluindo que todo comando das
+  páginas usa flag que o CLI conhece.
 - **`skills/sursumai/SKILL.md` ensina um agente de código a operar o SursumAI**
   pelo CLI (deploy, `events`, `machine`, `pool`, `keys`, chat). `sursumai skill`
   copia para `~/.claude/skills/` e `~/.codex/skills/` (só onde o agente existe).

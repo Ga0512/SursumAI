@@ -231,7 +231,19 @@ function go(path) {
 
 window.addEventListener("hashchange", () => { if (getToken()) renderRoute(); });
 
+/* sursumai.com/models links here as #/new?model=org/name:Q4_K_M&ctx=32768&mtp=1:
+   the New deployment form, filled in. It never starts anything; the person
+   still goes through the steps and presses Deploy. */
+function takeDeployLink() {
+  const m = location.hash.match(/^#\/new\?(.*)$/);
+  if (!m) return null;
+  const q = new URLSearchParams(m[1]);
+  history.replaceState(null, "", "#/deployments");
+  return { model: q.get("model") || "", ctx: q.get("ctx"), mtp: q.get("mtp") === "1", mem: q.get("mem") };
+}
+
 function renderRoute() {
+  const link = takeDeployLink();
   const prev = route;
   route = parseRoute();
   const nav = route.page === "deployment" ? "deployments" : route.page;
@@ -256,6 +268,7 @@ function renderRoute() {
   if (route.page === "settings") loadSettings();
   if (route.page === "machines") renderMachinesPage();
   try { onProView(route.page); } catch (e) { console.error(e); }
+  if (link) openWizardWith(link);
 }
 
 /* The old name, still called by Pro modules written for the tabbed layout. */

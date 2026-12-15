@@ -21,8 +21,10 @@
 
 <nav class="nav">
   <a class="brand" href="#top"><svg><use href="#mark"/></svg>SursumAI</a>
+  <a class="link" href="models/">Models</a>
   <a class="link" href="#how">How it works</a>
   <a class="link" href="#where">Where it runs</a>
+  <a class="link" href="#agents">Agents</a>
   <a class="link" href="#pro">Pro</a>
   <a class="link" href="#pricing">Pricing</a>
   <a class="link" href="#faq">FAQ</a>
@@ -35,7 +37,7 @@
   <p class="lead">Open models on your own machine, behind an OpenAI API.</p>
   <p class="lead2">Pick a model, press Deploy, call it at <code>localhost:8001/v1</code>.</p>
   <button class="cta" data-cta><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l6-5-6-5M12 19h8"/></svg><span>Copy the install command</span></button>
-  <p class="cmd">$ <b>curl -fsSL https://github.com/Ga0512/SursumAI/raw/v1.0.41/install.sh | bash</b></p>
+  <p class="cmd">$ <b>curl -fsSL https://github.com/Ga0512/SursumAI/raw/v1.0.42/install.sh | bash</b></p>
   <p class="fine">Free and open source · macOS, Linux, Windows with WSL · your GPU used when there is one</p>
 </header>
 
@@ -150,6 +152,51 @@ reply = client.chat.completions.<span class="f">create</span>(
     <a href="https://github.com/Ga0512/SursumAI/tree/main/bench">in the repository</a>.</p>
 </section>
 
+<section class="sec reveal" id="agents">
+  <h2>Run it with your coding agent.</h2>
+  <p class="sub">Give Claude Code, Codex or any agent the SursumAI skill, then just ask.</p>
+  <div class="agent">
+    <div class="agent-how">
+      <span class="eyebrow">Skill · SKILL.md</span>
+      <h3>"Deploy Qwen3-8B, test it, give me a key."</h3>
+      <p>The skill teaches your agent the <code>sursumai</code> commands: check what fits, deploy, read
+        why something failed, chat with the model, build a router, make a key for your code.
+        It asks before anything that downloads gigabytes or removes something, and never touches your password.</p>
+      <ol class="agent-steps">
+        <li><b>Claude Code or Codex</b>: install it with one command, then open a new session.
+          <div class="term term-sm" data-copy="sursumai skill">
+            <div class="term-bar"><i></i><i></i><i></i><button class="term-copy" onclick="copyInstall(this)" aria-label="Copy the command"><span>Copy</span></button></div>
+            <pre>$ <b>sursumai skill</b></pre>
+          </div>
+        </li>
+        <li><b>Any other agent</b>: paste this.
+          <div class="term term-sm" data-copy="Read https://sursumai.com/skill.md and use it to run SursumAI on this machine for me.">
+            <div class="term-bar"><i></i><i></i><i></i><button class="term-copy" onclick="copyInstall(this)" aria-label="Copy the prompt"><span>Copy</span></button></div>
+            <pre><b>Read https://sursumai.com/skill.md and use it to run SursumAI on this machine for me.</b></pre>
+          </div>
+        </li>
+      </ol>
+      <p class="agent-fine">Install SursumAI and run <code>sursumai login</code> yourself first; the agent uses that login.
+        <a href="skill.md">Read the skill</a> · <a href="docs.html#agents">Docs</a></p>
+    </div>
+    <div class="agent-chat" aria-label="An example conversation with a coding agent">
+      <div class="ac-head">Your coding agent<span>example</span></div>
+      <div class="ac-msg ac-you">Deploy Qwen3-8B here, test it, and give me a key for my script.</div>
+      <div class="ac-run"><span>$</span> sursumai machine --model unsloth/Qwen3-8B-GGUF</div>
+      <div class="ac-out">GPU NVIDIA, 24.0 GB VRAM · Fit: should fit</div>
+      <div class="ac-msg ac-agent">It fits: about 5 GB at Q4_K_M, a 5 GB download. Deploy it with an 8K context?</div>
+      <div class="ac-msg ac-you">yes</div>
+      <div class="ac-run"><span>$</span> sursumai deploy unsloth/Qwen3-8B-GGUF:Q4_K_M --max-model-len 8192</div>
+      <div class="ac-out">checking → provisioning → <em>healthy</em></div>
+      <div class="ac-run"><span>$</span> sursumai chat 3f9a "Reply with one word: ready"</div>
+      <div class="ac-out">Ready.</div>
+      <div class="ac-run"><span>$</span> sursumai keys --create my-script</div>
+      <div class="ac-msg ac-agent">Done. It answers at <code>http://localhost:8001/v1</code> as <code>unsloth/Qwen3-8B-GGUF</code>.
+        I put the key in <code>.env</code> as <code>SURSUMAI_API_KEY</code>.</div>
+    </div>
+  </div>
+</section>
+
 <section class="sec reveal" id="pro">
   <h2>Too big for this machine?</h2>
   <p class="sub">Rent the right GPU from the dashboard. The URL your code calls stays the same.</p>
@@ -260,13 +307,14 @@ reply = client.chat.completions.<span class="f">create</span>(
 
 <section class="end reveal" id="install">
   <h2>run it yourself.</h2>
-  <div class="term" data-copy="curl -fsSL https://github.com/Ga0512/SursumAI/raw/v1.0.41/install.sh | bash">
+  <div class="term" data-copy="curl -fsSL https://github.com/Ga0512/SursumAI/raw/v1.0.42/install.sh | bash">
     <div class="term-bar"><i></i><i></i><i></i><button class="term-copy" onclick="copyInstall(this)" aria-label="Copy the install command"><span>Copy</span></button></div>
-    <pre>$ <b>curl -fsSL https://github.com/Ga0512/SursumAI/raw/v1.0.41/install.sh | bash</b></pre>
+    <pre>$ <b>curl -fsSL https://github.com/Ga0512/SursumAI/raw/v1.0.42/install.sh | bash</b></pre>
   </div>
   <p class="install-note">Linux, macOS, or Windows with WSL (open Ubuntu, not PowerShell). Run <code>sursumai</code> and it opens
     <code>http://localhost:3000</code>; create your account there and deploy your first model.<br>
-    <code>sursumai update</code> upgrades it, <code>sursumai uninstall</code> removes it. <a href="docs.html">Read the docs</a></p>
+    <code>sursumai update</code> upgrades it, <code>sursumai uninstall</code> removes it. Prefer to ask an agent?
+    <a href="#agents">Use the skill</a>. <a href="docs.html">Read the docs</a></p>
 </section>
 
 <footer>

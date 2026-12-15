@@ -509,17 +509,27 @@ def split_quant(model: str) -> tuple[str, str | None]:
 _SPLIT_RE = re.compile(r"-(\d{5})-of-(\d{5})\.gguf$", re.I)
 
 
+# small models published next to the real one for speculative decoding: they
+# guess tokens for it and are useless alone (ggml-org/gpt-oss-120b-GGUF ships
+# eagle3-*, unsloth's DeepSeek and Inkling repos dspark-*, Qwen4 dflash-*)
+_DRAFTS = ("mtp", "eagle", "eagle3", "dspark", "dflash", "draft")
+
+
 def _is_auxiliary(filename: str) -> bool:
     """GGUF files in a model repo that are not a model on their own: the
-    vision encoder (mmproj) and the multi-token-prediction heads (MTP).
+    vision encoder (mmproj), the multi-token-prediction heads (MTP) and the
+    draft models for speculative decoding.
 
     An MTP head is a small GGUF named like the model, with the same
     quantization suffixes. Before this was checked, a repo whose real model is
     split into parts (unsloth/Qwen4-35B-A3B-GGUF) offered only its 1.5 GB MTP
-    heads as quantizations, and the deploy died loading one."""
+    heads as quantizations, and the deploy died loading one. A draft model is
+    the same trap: in ggml-org/gpt-oss-120b-GGUF the 1 GB eagle3 files were the
+    only ones with a quantization name the agent knew."""
     low = filename.lower()
     folders, name = low.split("/")[:-1], low.rsplit("/", 1)[-1]
-    return "mmproj" in low or "mtp" in folders or name.startswith("mtp-")
+    return ("mmproj" in low or any(d in folders for d in _DRAFTS)
+            or name.startswith(tuple(d + "-" for d in _DRAFTS)))
 
 
 def gguf_quant(filename: str) -> str | None:
@@ -530,7 +540,8 @@ def gguf_quant(filename: str) -> str | None:
     stem = _SPLIT_RE.sub("", name)
     if stem == name:
         stem = name[:-len(".gguf")]
-    m = re.search(r"((?:UD-)?(?:I?Q\d[A-Z0-9_]*|BF16|F16|F32))$", stem, re.I)
+    # MXFP4 is how gpt-oss is published; TQ1_0/TQ2_0 are ternary quants
+    m = re.search(r"((?:UD-)?(?:MXFP4(?:_MOE)?|[IT]?Q\d[A-Z0-9_]*|BF16|F16|F32))$", stem, re.I)
     return m.group(1) if m else None
 
 

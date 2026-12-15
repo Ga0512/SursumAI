@@ -552,6 +552,35 @@ def test_an_mtp_head_is_never_taken_for_the_model():
     assert ex._pick_gguf(["mtp-m-Q4_K_M.gguf"]) is None
 
 
+# ggml-org/gpt-oss-120b-GGUF and unsloth/Inkling-2-Mini-GGUF as listed: the
+# real model next to the draft models published for speculative decoding.
+GPT_OSS = ["eagle3-gpt-oss-120b-BF16.gguf", "eagle3-gpt-oss-120b-Q8_0.gguf", "gpt-oss-120b-MXFP4.gguf"]
+INKLING = ["Inkling-2-Mini-UD-Q4_K_M.gguf", "dspark-Inkling-2-Mini-Q8_0.gguf",
+           "dspark/dspark-Inkling-2-Mini-BF16.gguf", "mmproj-BF16.gguf"]
+
+
+def test_a_draft_model_is_never_taken_for_the_model():
+    """Before, gpt-oss-120b offered only its 1 GB eagle3 drafts: MXFP4 was not
+    a quantization name the agent knew, and the drafts' Q8_0 and BF16 were."""
+    assert ex._pick_gguf(GPT_OSS) == ["gpt-oss-120b-MXFP4.gguf"]
+    assert ex._pick_gguf(GPT_OSS, "Q8_0") is None
+    assert ex._pick_gguf(INKLING, "Q8_0") is None
+    assert ex._pick_gguf(INKLING, "BF16") is None
+    assert ex._pick_gguf(INKLING) == ["Inkling-2-Mini-UD-Q4_K_M.gguf"]
+    for name in ("dflash-Qwen4-Q4_K_M.gguf", "draft/m-Q4_K_M.gguf", "eagle-m-Q8_0.gguf"):
+        assert ex._pick_gguf([name]) is None, name
+
+
+@pytest.mark.parametrize("name,quant", [
+    ("gpt-oss-120b-MXFP4.gguf", "MXFP4"),
+    ("gpt-oss-20b-MXFP4_MOE.gguf", "MXFP4_MOE"),
+    ("UD-TQ1_0/Kimi-K3-UD-TQ1_0-00001-of-00012.gguf", "UD-TQ1_0"),
+    ("m-IQ4_XS.gguf", "IQ4_XS"),
+])
+def test_quantization_names_beyond_q_and_iq(name, quant):
+    assert ex.gguf_quant(name) == quant
+
+
 def test_the_split_model_comes_with_its_parts_in_order():
     """Listed part 2 first; llama-server has to be given part 1."""
     assert ex._pick_gguf(QWEN4, "UD-Q4_K_M") == QWEN4_Q4

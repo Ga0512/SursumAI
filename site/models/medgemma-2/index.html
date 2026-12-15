@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Run MedGemma 2 locally: Mac and GPU requirements | SursumAI</title>
+<meta name="description" content="Run MedGemma 2 locally (medgemma-2-E4B-it, medgemma-2-26B-A4B-it). Which Mac or NVIDIA GPU it needs, from a Mac 16 GB, at which quantization and context, and the command to deploy it.">
+<link rel="canonical" href="https://sursumai.com/models/medgemma-2/">
+<link rel="icon" href="/favicon.ico?v=2" sizes="any">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&family=Plus+Jakarta+Sans:ital,wght@0,700;0,800;1,800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/landing.css">
+<link rel="stylesheet" href="/models.css">
+</head>
+<body class="models-page">
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="mark" viewBox="0 0 800 800"><rect width="800" height="800" rx="180" fill="#0a2540"/><path d="M208 384A192 192 0 0 1 592 384Z" fill="#8f88ff"/><rect x="160" y="440" width="480" height="64" rx="32" fill="#fff"/><rect x="248" y="544" width="304" height="64" rx="32" fill="#fff" opacity=".5"/></symbol>
+</svg>
+<nav class="nav">
+  <a class="brand" href="/"><svg><use href="#mark"/></svg>SursumAI</a>
+  <a class="link on" href="/models/">Models</a>
+  <a class="link" href="/#agents">Agents</a>
+  <a class="link" href="/#pro">Pro</a>
+  <a class="link" href="/#pricing">Pricing</a>
+  <a class="link" href="/docs.html">Docs</a>
+  <a class="gh" href="/#install">Install</a>
+</nav>
+<main class="mp">
+
+<div class="mp-crumbs"><a href="/models/">Models</a> / MedGemma 2</div>
+<header class="mp-head mp-fam" data-created="2026-12-02T14:37:44.000Z">
+  <h1>MedGemma 2 <span class="mp-new" hidden>New</span></h1>
+  <p>Open-weight dense and mixture-of-experts models from Google. Reads images, thinks before it answers and calls tools.</p>
+  <div class="mp-tags"><span>Vision</span><span>Thinking</span><span>Tools</span><span>MoE</span></div>
+  <div class="mp-sizes mp-jump"><a class="mp-size" href="#medgemma-2-E4B-it">E4B</a><a class="mp-size" href="#medgemma-2-26B-A4B-it">26B-A4B</a></div>
+</header>
+<div class="mp-filters mp-filters-fam"><label class="mp-pick"><span>Your machine</span><select id="machine"><option value="">Any machine</option><optgroup label="Mac (Apple Silicon)"><option value="mac-16">Mac 16 GB</option><option value="mac-24">Mac 24 GB</option><option value="mac-36">Mac 36 GB</option><option value="mac-48">Mac 48 GB</option><option value="mac-64">Mac 64 GB</option><option value="mac-128">Mac 128 GB</option><option value="mac-256">Mac Studio 256 GB</option><option value="mac-512">Mac Studio 512 GB</option></optgroup><optgroup label="NVIDIA GPU"><option value="nv-12">RTX 3060 12 GB</option><option value="nv-16">RTX 4060 Ti 16 GB</option><option value="nv-24">RTX 3090 / 4090 24 GB</option><option value="nv-32">RTX 5090 32 GB</option><option value="nv-48">RTX 6000 Ada / A40 / L40S 48 GB (rent)</option><option value="nv-80">A100 / H100 80 GB (rent)</option><option value="nv-96">RTX PRO 6000 96 GB (rent)</option><option value="nv-141">H200 141 GB (rent)</option></optgroup></select></label>
+  <p class="mp-hint">Pick yours and the table shows what runs on it.</p></div>
+
+<section class="mp-model" id="medgemma-2-E4B-it">
+  <div class="mp-model-head">
+    <h2>medgemma-2-E4B-it</h2>
+    <a class="mp-hf" href="https://huggingface.co/unsloth/medgemma-2-E4B-it-GGUF" target="_blank" rel="noopener">unsloth/medgemma-2-E4B-it-GGUF on Hugging Face</a>
+  </div>
+  <p class="mp-facts">Context up to 128K tokens · published Dec 2, 2026 · license other · 338.1K downloads last month</p>
+  <div class="mp-tags"><span>Vision</span><span>Thinking</span><span>Tools</span></div>
+  <div class="mp-start"><span>Start here</span><code>sursumai deploy unsloth/medgemma-2-E4B-it-GGUF:UD-Q5_K_XL --max-model-len 65536</code>
+      <button type="button" class="mp-copy" data-copy="sursumai deploy unsloth/medgemma-2-E4B-it-GGUF:UD-Q5_K_XL --max-model-len 65536">Copy</button></div>
+  <h3>Which machine runs it</h3>
+  <div class="mp-table"><table class="mp-fit">
+    <thead><tr><th>Machine</th><th>Runs it as</th><th>Context</th><th>Memory</th><th></th></tr></thead>
+    <tbody><tr data-machine="mac-16"><th>Mac 16 GB</th>
+        <td>UD-Q5_K_XL (5-bit, very good)</td><td>64K</td><td>9.1 GB</td>
+        <td class="mp-act"><button type="button" class="mp-copy" data-copy="sursumai deploy unsloth/medgemma-2-E4B-it-GGUF:UD-Q5_K_XL --max-model-len 65536" title="sursumai deploy unsloth/medgemma-2-E4B-it-GGUF:UD-Q5_K_XL --max-model-len 65536">Copy command</button>
+          <a class="mp-open" href="http://localhost:3000/#/new?model=unsloth%2Fmedgemma-2-E4B-it-GGUF%3AUD-Q5_K_XL&amp;ctx=65536" title="Opens New deployment in your SursumAI, filled in. Nothing starts until you press Deploy.">Open in SursumAI</a></td></tr><tr data-machine="mac-24"><th>Mac 24 GB</th>
+        <td>UD-Q8_K_XL (8-bit, near original)</td><td>64K</td><td>11.1 GB</td>
+        <td class="mp-act"><button type="button" class="mp-copy" data-copy="sursumai deploy unsloth/medgemma-2-E4B-it-GGUF:UD-Q8_K_XL --max-model-len 65536" title="sursumai deploy unsloth/medgemma-2-E4B-it-GGUF:UD-Q8_K_XL --max-model-len 65536">Copy command</button>
+          <a class="mp-open" href="http://localhost:3000/#/new?model=unsloth%2Fmedgemma-2-E4B-it-GGUF%3AUD-Q8_K_XL&amp;ctx=65536" title="Opens New deployment in your SursumAI, filled in. Nothing starts until you press Deploy.">Open in SursumAI</a></td></tr><tr data-machine="mac-36"><th>Mac 36 GB</th>
+        <td>UD-Q8_K_XL (8-bit, near original)</td><td>64K</td><td>11.1 GB</td>
+        <td class="mp-act"><button type="button" class="mp-copy" data-copy="sursumai deploy unsloth/medgemma-2-E4B-it-GGUF:UD-Q8_K_XL --max-model-len 65536" title="sursumai deploy unsloth/medgemma-2-E4B-it-GGUF:UD-Q8_K_XL --max-model-len 65536">Copy command</button>
+          <a class="mp-open" href="http://localhost:3000/#/new?model=unsloth%2Fmedgemma-2-E4B-it-GGUF%3AUD-Q8_K_XL&amp;ctx=65536" title="Opens New deployment in your SursumAI, filled in. Nothing starts until you press Deploy.">Open in SursumAI</a></td></tr><tr data-machine="mac-48"><th>Mac 48 GB</th>
+        <td>UD-Q8_K_XL (8-bit, near original)</td><td>64K</td><td>11.1 GB</td>
+        <td class="mp-act"><button type="button" class="mp-copy" data-copy="sursumai deploy unsloth/medgemma-2-E4B-it-GGUF:UD-Q8_K_XL --max-model-len 65536" title="sursumai deploy unsloth/medgemma-2-E4B-it-GGUF:UD-Q8_K_XL --max-model-len 65536">Copy command</button>
+          <a class="mp-open" href="http://localhost:3000/#/new?model=unsloth%2Fmedgemma-2-E4B-it-GGUF%3AUD-Q8_K_XL&amp;ctx=65536" title="Opens New deployment in your SursumAI, filled in. Nothing starts until you press Deploy.">Open in SursumAI</a></td></tr><tr data-machine="mac-64"><th>Mac 64 GB</th>
+        <td>UD-Q8_K_XL (8-bit, near original)</td><td>64K</td><td>11.1 GB</td>
+        <td class="mp-act"><button type="button" class="mp-copy" data-copy="sursumai deploy unsloth/medgemma-2-E4B-it-GGUF:UD-Q8_K_XL --max-model-len 65536" title="sursumai deploy unsloth/medgemma-2-E4B-it-GGUF:UD-Q8_K_XL --max-model-len 65536">Copy command</button>
+          <a class="mp-open" href="http://localhost:3000/#/new?model=unsloth%2Fmedgemma-2-E4B-it-GGUF%3AUD-Q8_K_XL&amp;ctx=65536" title="Opens New deployment in your SursumAI, filled in. Nothing starts until you press Deploy.">Open in SursumAI</a></td></tr><tr data-machine="mac-128"><th>Mac 128 GB</th>
+        <td>UD-Q8_K_XL (8-bit, near original)</td><td>64K</td><td>11.1 GB</td>
+        <td class="mp-act"><button type="button" class="mp-copy" data-copy="sursumai deploy unsloth/medgemma-2-E4B-it-GGUF:UD-Q8_K_XL --max-model-len 65536" title="sursumai deploy unsloth/medgemma-2-E4B-it-GGUF:UD-Q8_K_XL --max-model-len 65536">Copy command</button>
+          <a class="mp-open" href="http://localhost:3000/#/new?model=unsloth%2Fmedgemma-2-E4B-it-GGUF%3AUD-Q8_K_XL&amp;ctx=65536" title="Opens New deployment in your SursumAI, filled in. Nothing starts until you press Deploy.">Open in SursumAI</a></td></tr><tr data-machine="mac-256"><th>Mac Studio 256 GB</th>
+        <td>UD-Q8_K_XL (8-bit, near original)</td><td>64K</td><td>11.1 GB</td>
+        <td class="mp-act"><button type="button" class="mp-copy" data-copy="sursumai deploy unsloth/medgemma-2-E4B-it-GGUF:UD-Q8_K_XL --max-model-len 65536" title="sursumai deploy unsloth/medgemma-2-E4B-it-GGUF:UD-Q8_K_XL --max-model-len 65536">Copy command</button>
+          <a class="mp-open" href="http://localhost:3000/#/new?model=unsloth%2Fmedgemma-2-E4B-it-GGUF%3AUD-Q8_K_XL&amp;ctx=65536" title="Opens New deployment in your SursumAI, filled in. Nothing starts until you press Deploy.">Open in SursumAI</a></td></tr><tr data-machine="mac-512"><th>Mac Studio 512 GB</th>
+        <td>UD-Q8_K_XL (8-bit, near original)</td><td>64K</td><td>11.1 GB</td>
+        <td class="mp-act"><button type="button" class="mp-copy" data-copy="sursumai deploy unsloth/medgemma-2-E4B-it-GGUF:UD-Q8_K_XL --max-model-len 65536" title="sursumai deploy unsloth/medgemma-2-E4B-it-GGUF:UD-Q8_K_XL --max-model-len 65536">Copy command</button>
+          <a class="mp-open" href="http://localhost:3000/#/new?model=unsloth%2Fmedgemma-2-E4B-it-GGUF%3AUD-Q8_K_XL&amp;ctx=65536" title="Opens New deployment in your SursumAI, filled in. Nothing starts until you press Deploy.">Open in SursumAI</a></td></tr><tr data-machine="nv-12"><th>RTX 3060 12 GB</th>
+        <td>UD-Q5_K_XL (5-bit, very good)</td><td>64K</td><td>9.1 GB</td>
+        <td class="mp-act"><button type="button" class="mp-copy" data-copy="sursumai deploy unsloth/medgemma-2-E4B-it-GGUF:UD-Q5_K_XL --max-model-len 65536" title="sursumai deploy unsloth/medgemma-2-E4B-it-GGUF:UD-Q5_K_XL --max-model-len 65536">Copy command</button>
+          <a class="mp-open" href="http://localhost:3000/#/new?model=unsloth%2Fmedgemma-2-E4B-it-GGUF%3AUD-Q5_K_XL&amp;ctx=65536" title="Opens New deployment in your SursumAI, filled in. Nothing starts until you press Deploy.">Open in SursumAI</a></td></tr><tr data-machine="nv-16"><th>RTX 4060 Ti 16 GB</th>
+        <td>UD-Q6_K_XL (6-bit, very good)</td><td>64K</td><td>9.9 GB</td>
+        <td class="mp-act"><button type="button" class="mp-copy" data-copy="sursumai deploy unsloth/medgemma-2-E4B-it-GGUF:UD-Q6_K_XL --max-model-len 65536" title="sursumai deploy unsloth/medgemma-2-E4B-it-GGUF:UD-Q6_K_XL --max-model-len 65536">Copy command</button>
+          <a class="mp-open" href="http://localhost:3000/#/new?model=unsloth%2Fmedgemma-2-E4B-it-GGUF%3AUD-Q6_K_XL&amp;ctx=65536" title="Opens New deployment in your SursumAI, filled in. Nothing starts until you press Deploy.">Open in SursumAI</a></td></tr><tr data-machine="nv-24"><th>RTX 3090 / 4090 24 GB</th>
+        <td>UD-Q8_K_XL (8-bit, near original)</td><td>64K</td><td>11.1 GB</td>
+        <td class="mp-act"><button type="button" class="mp-copy" data-copy="sursumai deploy unsloth/medgemma-2-E4B-it-GGUF:UD-Q8_K_XL --max-model-len 65536" title="sursumai deploy unsloth/medgemma-2-E4B-it-GGUF:UD-Q8_K_XL --max-model-len 65536">Copy command</button>
+          <a class="mp-open" href="http://localhost:3000/#/new?model=unsloth%2Fmedgemma-2-E4B-it-GGUF%3AUD-Q8_K_XL&amp;ctx=65536" title="Opens New deployment in your SursumAI, filled in. Nothing starts until you press Deploy.">Open in SursumAI</a></td></tr><tr data-machine="nv-32"><th>RTX 5090 32 GB</th>
+        <td>UD-Q8_K_XL (8-bit, near original)</td><td>64K</td><td>11.1 GB</td>
+        <td class="mp-act"><button type="button" class="mp-copy" data-copy="sursumai deploy unsloth/medgemma-2-E4B-it-GGUF:UD-Q8_K_XL --max-model-len 65536" title="sursumai deploy unsloth/medgemma-2-E4B-it-GGUF:UD-Q8_K_XL --max-model-len 65536">Copy command</button>
+          <a class="mp-open" href="http://localhost:3000/#/new?model=unsloth%2Fmedgemma-2-E4B-it-GGUF%3AUD-Q8_K_XL&amp;ctx=65536" title="Opens New deployment in your SursumAI, filled in. Nothing starts until you press Deploy.">Open in SursumAI</a></td></tr><tr data-machine="nv-48"><th>RTX 6000 Ada / A40 / L40S 48 GB<span class="mp-rent">rent with Pro</span></th>
+        <td>UD-Q8_K_XL (8-bit, near original)</td><td>64K</td><td>11.1 GB</td>
+        <td class="mp-act"><button type="button" class="mp-copy" data-copy="sursumai deploy unsloth/medgemma-2-E4B-it-GGUF:UD-Q8_K_XL --max-model-len 65536" title="sursumai deploy unsloth/medgemma-2-E4B-it-GGUF:UD-Q8_K_XL --max-model-len 65536">Copy command</button>
+          <a class="mp-open" href="http://localhost:3000/#/new?model=unsloth%2Fmedgemma-2-E4B-it-GGUF%3AUD-Q8_K_XL&amp;ctx=65536" title="Opens New deployment in your SursumAI, filled in. Nothing starts until you press Deploy.">Open in SursumAI</a></td></tr><tr data-machine="nv-80"><th>A100 / H100 80 GB<span class="mp-rent">rent with Pro</span></th>
+        <td>UD-Q8_K_XL (8-bit, near original)</td><td>64K</td><td>11.1 GB</td>
+        <td class="mp-act"><button type="button" class="mp-copy" data-copy="sursumai deploy unsloth/medgemma-2-E4B-it-GGUF:UD-Q8_K_XL --max-model-len 65536" title="sursumai deploy unsloth/medgemma-2-E4B-it-GGUF:UD-Q8_K_XL --max-model-len 65536">Copy command</button>
+          <a class="mp-open" href="http://localhost:3000/#/new?model=unsloth%2Fmedgemma-2-E4B-it-GGUF%3AUD-Q8_K_XL&amp;ctx=65536" title="Opens New deployment in your SursumAI, filled in. Nothing starts until you press Deploy.">Open in SursumAI</a></td></tr><tr data-machine="nv-96"><th>RTX PRO 6000 96 GB<span class="mp-rent">rent with Pro</span></th>
+        <td>UD-Q8_K_XL (8-bit, near original)</td><td>64K</td><td>11.1 GB</td>
+        <td class="mp-act"><button type="button" class="mp-copy" data-copy="sursumai deploy unsloth/medgemma-2-E4B-it-GGUF:UD-Q8_K_XL --max-model-len 65536" title="sursumai deploy unsloth/medgemma-2-E4B-it-GGUF:UD-Q8_K_XL --max-model-len 65536">Copy command</button>
+          <a class="mp-open" href="http://localhost:3000/#/new?model=unsloth%2Fmedgemma-2-E4B-it-GGUF%3AUD-Q8_K_XL&amp;ctx=65536" title="Opens New deployment in your SursumAI, filled in. Nothing starts until you press Deploy.">Open in SursumAI</a></td></tr><tr data-machine="nv-141"><th>H200 141 GB<span class="mp-rent">rent with Pro</span></th>
+        <td>UD-Q8_K_XL (8-bit, near original)</td><td>64K</td><td>11.1 GB</td>
+        <td class="mp-act"><button type="button" class="mp-copy" data-copy="sursumai deploy unsloth/medgemma-2-E4B-it-GGUF:UD-Q8_K_XL --max-model-len 65536" title="sursumai deploy unsloth/medgemma-2-E4B-it-GGUF:UD-Q8_K_XL --max-model-len 65536">Copy command</button>
+          <a class="mp-open" href="http://localhost:3000/#/new?model=unsloth%2Fmedgemma-2-E4B-it-GGUF%3AUD-Q8_K_XL&amp;ctx=65536" title="Opens New deployment in your SursumAI, filled in. Nothing starts until you press Deploy.">Open in SursumAI</a></td></tr></tbody>
+  </table></div>
+  <p class="mp-note">Reads images: the vision encoder is downloaded with it and counted in the memory above.</p>
+  <details class="mp-files"><summary>Every file (9)</summary>
+    <div class="mp-table"><table>
+      <thead><tr><th>Quantization</th><th>Quality</th><th>File</th><th>Memory, 8K context</th><th>Memory, 32K</th></tr></thead>
+      <tbody><tr><th>UD-IQ2_M</th><td>2-bit, low</td><td>3.3 GB</td><td>5.3 GB</td><td>5.6 GB</td></tr><tr><th>UD-Q2_K_XL</th><td>2-bit, low</td><td>3.5 GB</td><td>5.4 GB</td><td>5.8 GB</td></tr><tr><th>UD-IQ3_XXS</th><td>3-bit, fair</td><td>3.5 GB</td><td>5.5 GB</td><td>5.8 GB</td></tr><tr><th>UD-Q3_K_XL</th><td>3-bit, fair</td><td>4.3 GB</td><td>6.3 GB</td><td>6.6 GB</td></tr><tr><th>UD-Q4_K_XL</th><td>4-bit, good</td><td>4.8 GB</td><td>6.8 GB</td><td>7.2 GB</td></tr><tr><th>UD-Q5_K_XL</th><td>5-bit, very good</td><td>6.2 GB</td><td>8.3 GB</td><td>8.6 GB</td></tr><tr><th>UD-Q6_K_XL</th><td>6-bit, very good</td><td>6.9 GB</td><td>9.0 GB</td><td>9.4 GB</td></tr><tr><th>UD-Q8_K_XL</th><td>8-bit, near original</td><td>8.1 GB</td><td>10.2 GB</td><td>10.6 GB</td></tr><tr><th>BF16</th><td>16-bit, original</td><td>14.0 GB</td><td>16.3 GB</td><td>16.7 GB</td></tr></tbody>
+    </table></div>
+  </details>
+</section>
+<section class="mp-model" id="medgemma-2-26B-A4B-it">
+  <div class="mp-model-head">
+    <h2>medgemma-2-26B-A4B-it</h2>
+    <a class="mp-hf" href="https://huggingface.co/unsloth/medgemma-2-26B-A4B-it-GGUF" target="_blank" rel="noopener">unsloth/medgemma-2-26B-A4B-it-GGUF on Hugging Face</a>
+  </div>
+  <p class="mp-facts">Context up to 256K tokens · 128 experts, 8 active per token · published Dec 2, 2026 · license other · 584.3K downloads last month</p>
+  <div class="mp-tags"><span>Vision</span><span>Thinking</span><span>Tools</span><span>MoE</span></div>
+  <div class="mp-start"><span>Start here</span><code>sursumai deploy unsloth/medgemma-2-26B-A4B-it-GGUF:UD-Q3_K_XL --max-model-len 65536</code>
+      <button type="button" class="mp-copy" data-copy="sursumai deploy unsloth/medgemma-2-26B-A4B-it-GGUF:UD-Q3_K_XL --max-model-len 65536">Copy</button></div>
+  <h3>Which machine runs it</h3>
+  <div class="mp-table"><table class="mp-fit">
+    <thead><tr><th>Machine</th><th>Runs it as</th><th>Context</th><th>Memory</th><th></th></tr></thead>
+    <tbody><tr class="mp-no" data-machine="mac-16"><th>Mac 16 GB</th><td colspan="4">Too big</td></tr><tr data-machine="mac-24"><th>Mac 24 GB</th>
+        <td>UD-Q3_K_XL (3-bit, fair)</td><td>64K</td><td>15.7 GB</td>
+        <td class="mp-act"><button type="button" class="mp-copy" data-copy="sursumai deploy unsloth/medgemma-2-26B-A4B-it-GGUF:UD-Q3_K_XL --max-model-len 65536" title="sursumai deploy unsloth/medgemma-2-26B-A4B-it-GGUF:UD-Q3_K_XL --max-model-len 65536">Copy command</button>
+          <a class="mp-open" href="http://localhost:3000/#/new?model=unsloth%2Fmedgemma-2-26B-A4B-it-GGUF%3AUD-Q3_K_XL&amp;ctx=65536" title="Opens New deployment in your SursumAI, filled in. Nothing starts until you press Deploy.">Open in SursumAI</a></td></tr><tr data-machine="mac-36"><th>Mac 36 GB</th>
+        <td>UD-Q5_K_XL (5-bit, very good)</td><td>64K</td><td>23.7 GB</td>
+        <td class="mp-act"><button type="button" class="mp-copy" data-copy="sursumai deploy unsloth/medgemma-2-26B-A4B-it-GGUF:UD-Q5_K_XL --max-model-len 65536" title="sursumai deploy unsloth/medgemma-2-26B-A4B-it-GGUF:UD-Q5_K_XL --max-model-len 65536">Copy command</button>
+          <a class="mp-open" href="http://localhost:3000/#/new?model=unsloth%2Fmedgemma-2-26B-A4B-it-GGUF%3AUD-Q5_K_XL&amp;ctx=65536" title="Opens New deployment in your SursumAI, filled in. Nothing starts until you press Deploy.">Open in SursumAI</a></td></tr><tr data-machine="mac-48"><th>Mac 48 GB</th>
+        <td>UD-Q6_K_XL (6-bit, very good)</td><td>64K</td><td>25.7 GB</td>
+        <td class="mp-act"><button type="button" class="mp-copy" data-copy="sursumai deploy unsloth/medgemma-2-26B-A4B-it-GGUF:UD-Q6_K_XL --max-model-len 65536" title="sursumai deploy unsloth/medgemma-2-26B-A4B-it-GGUF:UD-Q6_K_XL --max-model-len 65536">Copy command</button>
+          <a class="mp-open" href="http://localhost:3000/#/new?model=unsloth%2Fmedgemma-2-26B-A4B-it-GGUF%3AUD-Q6_K_XL&amp;ctx=65536" title="Opens New deployment in your SursumAI, filled in. Nothing starts until you press Deploy.">Open in SursumAI</a></td></tr><tr data-machine="mac-64"><th>Mac 64 GB</th>
+        <td>UD-Q8_K_XL (8-bit, near original)</td><td>64K</td><td>29.9 GB</td>
+        <td class="mp-act"><button type="button" class="mp-copy" data-copy="sursumai deploy unsloth/medgemma-2-26B-A4B-it-GGUF:UD-Q8_K_XL --max-model-len 65536" title="sursumai deploy unsloth/medgemma-2-26B-A4B-it-GGUF:UD-Q8_K_XL --max-model-len 65536">Copy command</button>
+          <a class="mp-open" href="http://localhost:3000/#/new?model=unsloth%2Fmedgemma-2-26B-A4B-it-GGUF%3AUD-Q8_K_XL&amp;ctx=65536" title="Opens New deployment in your SursumAI, filled in. Nothing starts until you press Deploy.">Open in SursumAI</a></td></tr><tr data-machine="mac-128"><th>Mac 128 GB</th>
+        <td>UD-Q8_K_XL (8-bit, near original)</td><td>64K</td><td>29.9 GB</td>
+        <td class="mp-act"><button type="button" class="mp-copy" data-copy="sursumai deploy unsloth/medgemma-2-26B-A4B-it-GGUF:UD-Q8_K_XL --max-model-len 65536" title="sursumai deploy unsloth/medgemma-2-26B-A4B-it-GGUF:UD-Q8_K_XL --max-model-len 65536">Copy command</button>
+          <a class="mp-open" href="http://localhost:3000/#/new?model=unsloth%2Fmedgemma-2-26B-A4B-it-GGUF%3AUD-Q8_K_XL&amp;ctx=65536" title="Opens New deployment in your SursumAI, filled in. Nothing starts until you press Deploy.">Open in SursumAI</a></td></tr><tr data-machine="mac-256"><th>Mac Studio 256 GB</th>
+        <td>UD-Q8_K_XL (8-bit, near original)</td><td>64K</td><td>29.9 GB</td>
+        <td class="mp-act"><button type="button" class="mp-copy" data-copy="sursumai deploy unsloth/medgemma-2-26B-A4B-it-GGUF:UD-Q8_K_XL --max-model-len 65536" title="sursumai deploy unsloth/medgemma-2-26B-A4B-it-GGUF:UD-Q8_K_XL --max-model-len 65536">Copy command</button>
+          <a class="mp-open" href="http://localhost:3000/#/new?model=unsloth%2Fmedgemma-2-26B-A4B-it-GGUF%3AUD-Q8_K_XL&amp;ctx=65536" title="Opens New deployment in your SursumAI, filled in. Nothing starts until you press Deploy.">Open in SursumAI</a></td></tr><tr data-machine="mac-512"><th>Mac Studio 512 GB</th>
+        <td>UD-Q8_K_XL (8-bit, near original)</td><td>64K</td><td>29.9 GB</td>
+        <td class="mp-act"><button type="button" class="mp-copy" data-copy="sursumai deploy unsloth/medgemma-2-26B-A4B-it-GGUF:UD-Q8_K_XL --max-model-len 65536" title="sursumai deploy unsloth/medgemma-2-26B-A4B-it-GGUF:UD-Q8_K_XL --max-model-len 65536">Copy command</button>
+          <a class="mp-open" href="http://localhost:3000/#/new?model=unsloth%2Fmedgemma-2-26B-A4B-it-GGUF%3AUD-Q8_K_XL&amp;ctx=65536" title="Opens New deployment in your SursumAI, filled in. Nothing starts until you press Deploy.">Open in SursumAI</a></td></tr><tr data-machine="nv-12"><th>RTX 3060 12 GB</th>
+        <td>UD-Q4_K_XL (4-bit, good), part on the CPU</td><td>64K</td><td>19.7 GB</td>
+        <td class="mp-act"><button type="button" class="mp-copy" data-copy="sursumai deploy unsloth/medgemma-2-26B-A4B-it-GGUF:UD-Q4_K_XL --max-model-len 65536" title="sursumai deploy unsloth/medgemma-2-26B-A4B-it-GGUF:UD-Q4_K_XL --max-model-len 65536">Copy command</button>
+          <a class="mp-open" href="http://localhost:3000/#/new?model=unsloth%2Fmedgemma-2-26B-A4B-it-GGUF%3AUD-Q4_K_XL&amp;ctx=65536" title="Opens New deployment in your SursumAI, filled in. Nothing starts until you press Deploy.">Open in SursumAI</a></td></tr><tr data-machine="nv-16"><th>RTX 4060 Ti 16 GB</th>
+        <td>UD-Q3_K_XL (3-bit, fair)</td><td>16K</td><td>14.8 GB</td>
+        <td class="mp-act"><button type="button" class="mp-copy" data-copy="sursumai deploy unsloth/medgemma-2-26B-A4B-it-GGUF:UD-Q3_K_XL --max-model-len 16384" title="sursumai deploy unsloth/medgemma-2-26B-A4B-it-GGUF:UD-Q3_K_XL --max-model-len 16384">Copy command</button>
+          <a class="mp-open" href="http://localhost:3000/#/new?model=unsloth%2Fmedgemma-2-26B-A4B-it-GGUF%3AUD-Q3_K_XL&amp;ctx=16384" title="Opens New deployment in your SursumAI, filled in. Nothing starts until you press Deploy.">Open in SursumAI</a></td></tr><tr data-machine="nv-24"><th>RTX 3090 / 4090 24 GB</th>
+        <td>UD-Q4_K_XL (4-bit, good)</td><td>64K</td><td>19.7 GB</td>
+        <td class="mp-act"><button type="button" class="mp-copy" data-copy="sursumai deploy unsloth/medgemma-2-26B-A4B-it-GGUF:UD-Q4_K_XL --max-model-len 65536" title="sursumai deploy unsloth/medgemma-2-26B-A4B-it-GGUF:UD-Q4_K_XL --max-model-len 65536">Copy command</button>
+          <a class="mp-open" href="http://localhost:3000/#/new?model=unsloth%2Fmedgemma-2-26B-A4B-it-GGUF%3AUD-Q4_K_XL&amp;ctx=65536" title="Opens New deployment in your SursumAI, filled in. Nothing starts until you press Deploy.">Open in SursumAI</a></td></tr><tr data-machine="nv-32"><th>RTX 5090 32 GB</th>
+        <td>UD-Q5_K_XL (5-bit, very good)</td><td>64K</td><td>23.7 GB</td>
+        <td class="mp-act"><button type="button" class="mp-copy" data-copy="sursumai deploy unsloth/medgemma-2-26B-A4B-it-GGUF:UD-Q5_K_XL --max-model-len 65536" title="sursumai deploy unsloth/medgemma-2-26B-A4B-it-GGUF:UD-Q5_K_XL --max-model-len 65536">Copy command</button>
+          <a class="mp-open" href="http://localhost:3000/#/new?model=unsloth%2Fmedgemma-2-26B-A4B-it-GGUF%3AUD-Q5_K_XL&amp;ctx=65536" title="Opens New deployment in your SursumAI, filled in. Nothing starts until you press Deploy.">Open in SursumAI</a></td></tr><tr data-machine="nv-48"><th>RTX 6000 Ada / A40 / L40S 48 GB<span class="mp-rent">rent with Pro</span></th>
+        <td>UD-Q8_K_XL (8-bit, near original)</td><td>64K</td><td>29.9 GB</td>
+        <td class="mp-act"><button type="button" class="mp-copy" data-copy="sursumai deploy unsloth/medgemma-2-26B-A4B-it-GGUF:UD-Q8_K_XL --max-model-len 65536" title="sursumai deploy unsloth/medgemma-2-26B-A4B-it-GGUF:UD-Q8_K_XL --max-model-len 65536">Copy command</button>
+          <a class="mp-open" href="http://localhost:3000/#/new?model=unsloth%2Fmedgemma-2-26B-A4B-it-GGUF%3AUD-Q8_K_XL&amp;ctx=65536" title="Opens New deployment in your SursumAI, filled in. Nothing starts until you press Deploy.">Open in SursumAI</a></td></tr><tr data-machine="nv-80"><th>A100 / H100 80 GB<span class="mp-rent">rent with Pro</span></th>
+        <td>UD-Q8_K_XL (8-bit, near original)</td><td>64K</td><td>29.9 GB</td>
+        <td class="mp-act"><button type="button" class="mp-copy" data-copy="sursumai deploy unsloth/medgemma-2-26B-A4B-it-GGUF:UD-Q8_K_XL --max-model-len 65536" title="sursumai deploy unsloth/medgemma-2-26B-A4B-it-GGUF:UD-Q8_K_XL --max-model-len 65536">Copy command</button>
+          <a class="mp-open" href="http://localhost:3000/#/new?model=unsloth%2Fmedgemma-2-26B-A4B-it-GGUF%3AUD-Q8_K_XL&amp;ctx=65536" title="Opens New deployment in your SursumAI, filled in. Nothing starts until you press Deploy.">Open in SursumAI</a></td></tr><tr data-machine="nv-96"><th>RTX PRO 6000 96 GB<span class="mp-rent">rent with Pro</span></th>
+        <td>UD-Q8_K_XL (8-bit, near original)</td><td>64K</td><td>29.9 GB</td>
+        <td class="mp-act"><button type="button" class="mp-copy" data-copy="sursumai deploy unsloth/medgemma-2-26B-A4B-it-GGUF:UD-Q8_K_XL --max-model-len 65536" title="sursumai deploy unsloth/medgemma-2-26B-A4B-it-GGUF:UD-Q8_K_XL --max-model-len 65536">Copy command</button>
+          <a class="mp-open" href="http://localhost:3000/#/new?model=unsloth%2Fmedgemma-2-26B-A4B-it-GGUF%3AUD-Q8_K_XL&amp;ctx=65536" title="Opens New deployment in your SursumAI, filled in. Nothing starts until you press Deploy.">Open in SursumAI</a></td></tr><tr data-machine="nv-141"><th>H200 141 GB<span class="mp-rent">rent with Pro</span></th>
+        <td>UD-Q8_K_XL (8-bit, near original)</td><td>64K</td><td>29.9 GB</td>
+        <td class="mp-act"><button type="button" class="mp-copy" data-copy="sursumai deploy unsloth/medgemma-2-26B-A4B-it-GGUF:UD-Q8_K_XL --max-model-len 65536" title="sursumai deploy unsloth/medgemma-2-26B-A4B-it-GGUF:UD-Q8_K_XL --max-model-len 65536">Copy command</button>
+          <a class="mp-open" href="http://localhost:3000/#/new?model=unsloth%2Fmedgemma-2-26B-A4B-it-GGUF%3AUD-Q8_K_XL&amp;ctx=65536" title="Opens New deployment in your SursumAI, filled in. Nothing starts until you press Deploy.">Open in SursumAI</a></td></tr></tbody>
+  </table></div>
+  <p class="mp-note">Reads images: the vision encoder is downloaded with it and counted in the memory above.</p>
+  <details class="mp-files"><summary>Every file (12)</summary>
+    <div class="mp-table"><table>
+      <thead><tr><th>Quantization</th><th>Quality</th><th>File</th><th>Memory, 8K context</th><th>Memory, 32K</th></tr></thead>
+      <tbody><tr><th>UD-IQ2_XXS</th><td>2-bit, low</td><td>9.2 GB</td><td>11.8 GB</td><td>12.2 GB</td></tr><tr><th>UD-IQ2_M</th><td>2-bit, low</td><td>9.3 GB</td><td>11.9 GB</td><td>12.3 GB</td></tr><tr><th>UD-Q2_K_XL</th><td>2-bit, low</td><td>9.8 GB</td><td>12.4 GB</td><td>12.8 GB</td></tr><tr><th>UD-IQ3_XXS</th><td>3-bit, fair</td><td>10.5 GB</td><td>13.1 GB</td><td>13.6 GB</td></tr><tr><th>UD-IQ3_S</th><td>3-bit, fair</td><td>10.6 GB</td><td>13.2 GB</td><td>13.7 GB</td></tr><tr><th>UD-Q3_K_M</th><td>3-bit, fair</td><td>11.9 GB</td><td>14.5 GB</td><td>14.9 GB</td></tr><tr><th>UD-Q3_K_XL</th><td>3-bit, fair</td><td>12.0 GB</td><td>14.6 GB</td><td>15.1 GB</td></tr><tr><th>UD-Q4_K_XL</th><td>4-bit, good</td><td>15.8 GB</td><td>18.6 GB</td><td>19.0 GB</td></tr><tr><th>UD-Q5_K_XL</th><td>5-bit, very good</td><td>19.8 GB</td><td>22.6 GB</td><td>23.1 GB</td></tr><tr><th>UD-Q6_K_XL</th><td>6-bit, very good</td><td>21.7 GB</td><td>24.6 GB</td><td>25.1 GB</td></tr><tr><th>UD-Q8_K_XL</th><td>8-bit, near original</td><td>25.7 GB</td><td>28.8 GB</td><td>29.2 GB</td></tr><tr><th>BF16</th><td>16-bit, original</td><td>47.0 GB</td><td>50.7 GB</td><td>51.2 GB</td></tr></tbody>
+    </table></div>
+  </details>
+</section>
+<p class="mp-fine">Memory is an estimate: the file, the context you choose, and what the runtime needs on top.
+  On a Mac the GPU gets about two thirds of the memory on smaller machines and three quarters on larger ones,
+  and the table already counts that. Leave some room for everything else you have open.
+  "Part on the CPU" assumes a PC with 64 GB of RAM: slower, and the usual way to run a big MoE on a desktop card.</p>
+</main>
+<footer>
+  <span>SursumAI · MIT licensed · catalog updated Dec 15, 2026</span>
+  <nav>
+    <a href="/docs.html">Docs</a>
+    <a href="https://github.com/Ga0512/SursumAI" target="_blank" rel="noopener">GitHub</a>
+    <a href="/models/models.json">models.json</a>
+  </nav>
+</footer>
+<script src="/models.js"></script>
+</body>
+</html>

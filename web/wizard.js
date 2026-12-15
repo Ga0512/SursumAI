@@ -263,22 +263,25 @@ const SPLIT_RE = /-(\d{5})-of-(\d{5})\.gguf$/i;
 function ggufQuant(file) {
   const name = file.split("/").pop();
   const stem = SPLIT_RE.test(name) ? name.replace(SPLIT_RE, "") : name.replace(/\.gguf$/i, "");
-  const m = stem.match(/((?:UD-)?(?:I?Q\d[A-Z0-9_]*|BF16|F16|F32))$/i);
+  const m = stem.match(/((?:UD-)?(?:MXFP4(?:_MOE)?|[IT]?Q\d[A-Z0-9_]*|BF16|F16|F32))$/i);
   return m ? m[1] : null;
 }
 
 /* The models a GGUF repo offers, the way the agent reads it
    (agent/executor_llama.py, gguf_sets): a single file, or every part of a
-   split one with the sizes added up. The vision encoder (mmproj) and the MTP
-   heads are not models on their own. */
+   split one with the sizes added up. The vision encoder (mmproj), the MTP
+   heads and the draft models for speculative decoding are not models on
+   their own (_DRAFTS in the agent). */
+const GGUF_DRAFTS = ["mtp", "eagle", "eagle3", "dspark", "dflash", "draft"];
 function ggufModels(siblings) {
   const groups = new Map();
   for (const f of siblings) {
     const path = f.rfilename || "";
     const low = path.toLowerCase();
     const folders = low.split("/").slice(0, -1);
-    if (!low.endsWith(".gguf") || low.includes("mmproj") || folders.includes("mtp")
-        || low.split("/").pop().startsWith("mtp-")) continue;
+    const name = low.split("/").pop();
+    if (!low.endsWith(".gguf") || low.includes("mmproj") || GGUF_DRAFTS.some((d) => folders.includes(d))
+        || GGUF_DRAFTS.some((d) => name.startsWith(d + "-"))) continue;
     const m = SPLIT_RE.exec(path);
     const key = m ? `split:${path.slice(0, m.index)}:${m[2]}` : `single:${path}`;
     if (!groups.has(key)) groups.set(key, { total: m ? Number(m[2]) : 1, parts: new Map(), first: null });
@@ -527,6 +530,18 @@ function openWizard() {
   return recommendRuntime();
 }
 const openModal = openWizard;   // the Pro module opens it by this name
+
+/* The form, filled in from a link on sursumai.com/models (takeDeployLink). */
+async function openWizardWith({ model, ctx, mtp, mem }) {
+  if (!/^[\w.-]+\/[\w.-]+(:[\w.-]+)?$/.test(model)) return;
+  await openWizard();
+  setRuntimeForModel(/gguf/i.test(model.split(":")[0]) ? "llama" : "vllm");
+  setModelField(model);
+  if (/^\d{3,7}$/.test(ctx || "")) document.getElementById("f_len").value = ctx;
+  if (/^(0?\.\d+|1)$/.test(mem || "")) document.getElementById("f_mem").value = mem;
+  document.getElementById("f_mtp").checked = Boolean(mtp);
+  syncTuning();
+}
 
 async function openRedeploy(id) {
   const res = await fetch(`${API}/deploys/${id}`, { headers: authHeaders() });

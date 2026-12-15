@@ -141,3 +141,9 @@ def test_the_skill_only_teaches_commands_that_exist(cli):
     for cmd, flag in re.findall(r"sursumai (\w+)[^\n`]*?(--[a-z-]+)", text):
         sub = parser._subparsers._group_actions[0].choices[cmd]
         assert flag in sub._option_string_actions, f"sursumai {cmd} {flag}"
+
+
+def test_the_site_serves_the_same_skill():
+    """sursumai.com/skill.md is what "Read https://sursumai.com/skill.md" hands an
+    agent; a copy that drifted would teach it commands the CLI no longer has."""
+    assert (ROOT / "site" / "skill.md").read_text(encoding="utf-8") == SKILL.read_text(encoding="utf-8")

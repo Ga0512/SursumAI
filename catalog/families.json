@@ -1,0 +1,22 @@
+{
+  "_about": "The models on sursumai.com/models, grouped the way people search for them. Only the repos are chosen by hand; every number, size, date and tag is read from Hugging Face by catalog/build.py. Order here is the order on the page.",
+  "families": [
+    {"slug": "qwen4", "name": "Qwen4", "models": ["unsloth/Qwen4-35B-A3B-GGUF"]},
+    {"slug": "qwen3.8", "name": "Qwen3.8", "models": ["unsloth/Qwen3.8-27B-GGUF", "unsloth/Qwen3.8-Flash-Next-GGUF"]},
+    {"slug": "gemma-4", "name": "Gemma 4", "models": ["unsloth/gemma-4-E2B-it-GGUF", "unsloth/gemma-4-E4B-it-GGUF", "unsloth/gemma-4-12b-it-GGUF", "unsloth/gemma-4-26B-A4B-it-GGUF", "unsloth/gemma-4-31B-it-GGUF"]},
+    {"slug": "inkling-2", "name": "Inkling 2", "models": ["unsloth/Inkling-2-Mini-GGUF"]},
+    {"slug": "qwen3.6", "name": "Qwen3.6", "models": ["unsloth/Qwen3.6-27B-GGUF", "unsloth/Qwen3.6-35B-A3B-GGUF"]},
+    {"slug": "qwen3.5", "name": "Qwen3.5", "models": ["unsloth/Qwen3.5-0.8B-GGUF", "unsloth/Qwen3.5-2B-GGUF", "unsloth/Qwen3.5-4B-GGUF", "unsloth/Qwen3.5-9B-GGUF", "unsloth/Qwen3.5-27B-GGUF", "unsloth/Qwen3.5-35B-A3B-GGUF"]},
+    {"slug": "deepseek-v4.1-flash", "name": "DeepSeek V4.1 Flash", "models": ["unsloth/DeepSeek-V4.1-Flash-1017-GGUF"]},
+    {"slug": "glm-5.3", "name": "GLM-5.3", "models": ["unsloth/GLM-5.3-Flash-GGUF", "unsloth/GLM-5.3-GGUF"]},
+    {"slug": "gpt-oss", "name": "gpt-oss", "models": ["unsloth/gpt-oss-20b-GGUF", "ggml-org/gpt-oss-120b-GGUF"]},
+    {"slug": "nemotron-3.5", "name": "Nemotron 3.5", "models": ["unsloth/NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF", "ggml-org/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-GGUF", "ggml-org/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-GGUF"]},
+    {"slug": "qwen3-coder", "name": "Qwen3 Coder", "models": ["unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF", "unsloth/Qwen3-Coder-Next-GGUF"]},
+    {"slug": "ornith", "name": "Ornith", "models": ["unsloth/Ornith-1.0-9B-GGUF", "unsloth/Ornith-1.5-122B-GGUF"]},
+    {"slug": "lfm2.5", "name": "LFM2.5", "models": ["unsloth/LFM2.5-24B-A2B-GGUF"]},
+    {"slug": "muse-glimmer", "name": "Muse Glimmer", "models": ["unsloth/Muse-Glimmer-30B-GGUF"]},
+    {"slug": "medgemma-2", "name": "MedGemma 2", "models": ["unsloth/medgemma-2-E4B-it-GGUF", "unsloth/medgemma-2-26B-A4B-it-GGUF"]},
+    {"slug": "kimi-k3", "name": "Kimi K3", "models": ["unsloth/Kimi-K3-GGUF"]},
+    {"slug": "qwen3", "name": "Qwen3", "models": ["unsloth/Qwen3-0.6B-GGUF", "unsloth/Qwen3-1.7B-GGUF", "unsloth/Qwen3-4B-Instruct-2507-GGUF", "unsloth/Qwen3-8B-GGUF", "unsloth/Qwen3-30B-A3B-Instruct-2507-GGUF"]}
+  ]
+}
