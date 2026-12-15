@@ -385,11 +385,11 @@ def family_page(f: dict, doc: dict) -> str:
 def write(doc: dict) -> None:
     out = SITE / "models"
     out.mkdir(exist_ok=True)
-    (out / "index.html").write_text(index(doc), encoding="utf-8")
+    (out / "index.html").write_text(index(doc), encoding="utf-8", newline="\n")
     for f in doc["families"]:
         d = out / f["slug"]
         d.mkdir(exist_ok=True)
-        (d / "index.html").write_text(family_page(f, doc), encoding="utf-8")
+        (d / "index.html").write_text(family_page(f, doc), encoding="utf-8", newline="\n")
     print(f"wrote site/models/: index and {len(doc['families'])} family pages")
 
 

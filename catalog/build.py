@@ -488,7 +488,7 @@ def main() -> None:
     doc = {"built": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
            "machines": machines, "families": out}
     OUT.parent.mkdir(exist_ok=True)
-    OUT.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    OUT.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     print(f"wrote {OUT.relative_to(ROOT)}: {sum(len(f['models']) for f in out)} models in {len(out)} families")
     if args.pages:
         from catalog import pages                                 # noqa: E402
