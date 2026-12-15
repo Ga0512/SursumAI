@@ -151,3 +151,30 @@ def test_the_pages_name_every_family_and_escape_what_they_print():
         page = pages.family_page(f, DOC)
         assert page.count('<section class="mp-model"') == len(f["models"])
         assert "<script>" not in page.replace('<script src="/models.js"></script>', "")
+
+
+# ---------- the daily build ----------
+
+YESTERDAY = {"repo": "org/m-GGUF", "sha": "abc", "a": {"kv_full": 1}, "reader": build.reader_version()}
+
+
+def test_a_repo_that_fails_today_keeps_yesterdays_entry(monkeypatch):
+    monkeypatch.setattr(build, "repo_info", lambda repo: None)
+    assert build.build_model("org/m-GGUF", {"org/m-GGUF": YESTERDAY}) is YESTERDAY
+    assert build.build_model("org/new-GGUF", {}) is None
+
+
+def test_the_header_is_read_again_when_the_reader_changes(monkeypatch):
+    info = {"sha": "abc", "siblings": [{"rfilename": "m-Q4_K_M.gguf", "size": GIB}]}
+    monkeypatch.setattr(build, "repo_info", lambda repo: info)
+    read = []
+    monkeypatch.setattr(build, "read_header", lambda repo, f: read.append(f) or None)
+    build.build_model("org/m-GGUF", {"org/m-GGUF": YESTERDAY})
+    assert read == []                                  # same commit, same reader: cached
+    build.build_model("org/m-GGUF", {"org/m-GGUF": {**YESTERDAY, "reader": "older"}})
+    assert read == ["m-Q4_K_M.gguf"]
+
+
+def test_the_daily_job_tests_before_it_publishes():
+    steps = (ROOT / ".github" / "workflows" / "catalog.yml").read_text(encoding="utf-8")
+    assert steps.index("build.py --pages") < steps.index("pytest") < steps.index("pages deploy")

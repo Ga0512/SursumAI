@@ -17,6 +17,8 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import hashlib
+import inspect
 import io
 import json
 import struct
@@ -388,25 +390,35 @@ def base_weights(repo: str) -> dict | None:
     return {"repo": repo, "size": size, "mtp": bool(config and mtp.config_has_mtp(config))}
 
 
+def reader_version() -> str:
+    """Changes whenever the code that turns a header into numbers changes, so
+    a fix there reaches every model on the next build instead of waiting for
+    each repo to publish a new commit."""
+    src = "".join(inspect.getsource(f) for f in (_value, gguf_metadata, architecture, base_weights))
+    return hashlib.sha256(src.encode()).hexdigest()[:12]
+
+
 def build_model(repo: str, cache: dict) -> dict | None:
+    old = cache.get(repo) or {}
     info = repo_info(repo)
     if not info:
-        print(f"  ! {repo}: not found or gated, skipped")
-        return None
+        # gated or gone today; a page that loses a model overnight because of
+        # one bad answer is worse than one that is a day behind
+        print(f"  ! {repo}: not found or gated" + (", kept yesterday's" if old else ", skipped"))
+        return old or None
     siblings = info.get("siblings", [])
     qs = quants(siblings)
     if not qs:
         print(f"  ! {repo}: no GGUF the deploy would take, skipped")
         return None
-    old = cache.get(repo) or {}
-    if old.get("sha") == info.get("sha") and old.get("a"):
+    if old.get("sha") == info.get("sha") and old.get("a") and old.get("reader") == reader_version():
         a, base = old["a"], old.get("base")
     else:
         first = min(qs, key=_rank)["file"]
         meta = read_header(repo, first)
         if not meta:
-            print(f"  ! {repo}: could not read the GGUF header, skipped")
-            return None
+            print(f"  ! {repo}: could not read the GGUF header" + (", kept yesterday's" if old else ", skipped"))
+            return old or None
         a = architecture(meta)
         b = base_repo(info)
         base = base_weights(b) if b else None
@@ -418,6 +430,7 @@ def build_model(repo: str, cache: dict) -> dict | None:
         "repo": repo,
         "name": label(repo),
         "sha": info.get("sha"),
+        "reader": reader_version(),
         "publisher": PUBLISHERS.get((b or repo).split("/")[0], (b or repo).split("/")[0]),
         "created": info.get("createdAt"),
         "updated": info.get("lastModified"),
@@ -485,6 +498,12 @@ def main() -> None:
         kept = json.loads(OUT.read_text(encoding="utf-8")).get("families", [])
         by_slug = {f["slug"]: f for f in kept} | {f["slug"]: f for f in out}
         out = [by_slug[f["slug"]] for f in families if f["slug"] in by_slug]
+    before = sum(len(f["models"]) for f in json.loads(OUT.read_text(encoding="utf-8")).get("families", [])) \
+        if OUT.exists() and not args.only else 0
+    now = sum(len(f["models"]) for f in out)
+    if now < before * 0.8:
+        # something is wrong upstream, not twenty models gone at once
+        sys.exit(f"only {now} models, against {before} in the last build: not writing anything")
     doc = {"built": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
            "machines": machines, "families": out}
     OUT.parent.mkdir(exist_ok=True)

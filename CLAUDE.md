@@ -593,7 +593,18 @@ Os 3 processos **e as portas dos deploys (9000-9099)** escutam em `127.0.0.1`. E
   `gpt-oss-120b-MXFP4.gguf` não era reconhecido — `_DRAFTS` e o regex do
   `gguf_quant` (com o espelho no `wizard.js`) resolvem. `catalog/` não vai no
   tarball. Testes em `tests/test_catalog.py`, incluindo que todo comando das
-  páginas usa flag que o CLI conhece.
+  páginas usa flag que o CLI conhece. **Atualiza sozinho todo dia**
+  (`.github/workflows/catalog.yml`, 06:17 UTC): build, testes do catálogo e só
+  então `wrangler pages deploy` do `site/` inteiro do `main` — então o que
+  está no `main` em `site/` vai ao ar no dia seguinte, commitado ou não lançado.
+  Nada volta para o repositório; os cabeçalhos lidos ficam no cache do Actions.
+  Precisa do secret `CLOUDFLARE_API_TOKEN` (Pages: Edit); sem ele o job builda,
+  testa e avisa que não publicou. Três proteções para rodar sem ninguém olhando:
+  repositório que falha no dia (gated, fora do ar) **mantém a entrada de
+  ontem**; catálogo que encolhe mais de 20% de uma vez não é escrito; e o
+  cabeçalho guardado é relido quando o código que o interpreta muda
+  (`reader_version()`, hash das funções), senão uma correção no leitor só
+  chegaria a cada modelo no próximo commit do repositório dele.
 - **`skills/sursumai/SKILL.md` ensina um agente de código a operar o SursumAI**
   pelo CLI (deploy, `events`, `machine`, `pool`, `keys`, chat). `sursumai skill`
   copia para `~/.claude/skills/` e `~/.codex/skills/` (só onde o agente existe).

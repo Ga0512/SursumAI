@@ -1,0 +1,63 @@
+# sursumai.com/models, rebuilt every day: sizes, downloads, new quantizations
+# and new commits come from Hugging Face, the pages are written again, the
+# catalog tests run, and only then is the site published.
+#
+# Publishes the whole site/ folder of main, as a manual deploy would. Nothing
+# is committed back: the GGUF headers read on the way are kept in the Actions
+# cache, so a day only reads the headers of repos that changed.
+#
+# Needs the secret CLOUDFLARE_API_TOKEN (a Cloudflare API token with
+# "Cloudflare Pages: Edit" on this account). Without it the job builds and
+# tests, and says the publish was skipped.
+name: catalog
+
+on:
+  schedule:
+    - cron: "17 6 * * *"   # 06:17 UTC, 03:17 in Brasília
+  workflow_dispatch:
+
+concurrency: catalog
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      # the last build's models.json, newer than the committed one; build.py
+      # only uses it to skip headers it already read
+      - uses: actions/cache@v4
+        with:
+          path: site/models/models.json
+          key: catalog-${{ github.run_id }}
+          restore-keys: catalog-
+
+      - name: Build the catalog
+        run: python catalog/build.py --pages
+
+      - name: Test it
+        run: python -m pytest -q tests/test_catalog.py
+
+      - name: Publish the site
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: a557450b9064d2336653aba3dc52edde
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::warning::CLOUDFLARE_API_TOKEN is not set: built and tested, not published"
+            exit 0
+          fi
+          npx --yes wrangler@4.171.1 pages deploy site --project-name sursumai --branch main \
+            --commit-hash "$GITHUB_SHA" --commit-message "catálogo diário"
